@@ -1,0 +1,401 @@
+# Bourbon Discovery App Technical Implementation Plan
+
+## Summary
+
+This project is a personal bourbon and rye discovery app for one user. It will use Next.js App Router, React, TypeScript, Tailwind CSS, and the Google Sheets API. The app must be Vercel-compatible and mobile-first, with special attention to fast use while shopping in liquor stores.
+
+The main product goal is to make whiskey relationship data easy to explore without pretending that uncertain producer, owner, distillery, bottler, or source information is always definitive.
+
+## Core Goals
+
+1. Help discover which bottles are connected to which producers, owners, distilleries, brand families, bottlers, or sources.
+2. Help quickly evaluate bottles while shopping.
+3. Track bourbons and ryes that are tried, owned, wanted, liked, disliked, or avoided.
+4. Support uncertain whiskey relationship data using confidence levels.
+5. Recommend similar bottles based on ratings, flavor tags, producer/distillery relationships, proof, price, and style.
+
+## Explicit Non-Goals
+
+- Public user accounts
+- Social features
+- Bourbon basics education section
+- Barcode scanning
+- Bottle image recognition
+- Store inventory integrations
+- AI assistant
+- Price tracking APIs
+
+## Proposed Folder Structure
+
+```text
+app/
+  page.tsx
+  discover/page.tsx
+  bottles/[id]/page.tsx
+  shelf/page.tsx
+  store-mode/page.tsx
+  explorer/page.tsx
+  layout.tsx
+  globals.css
+
+components/
+  bottle/
+  dashboard/
+  explorer/
+  shelf/
+  store-mode/
+  ui/
+
+lib/
+  google-sheets/
+    client.ts
+    sheets.ts
+    mappers.ts
+  data/
+    bottles.ts
+    relationships.ts
+    producers.ts
+    shelf.ts
+    tasting-notes.ts
+    store-finds.ts
+  recommendations/
+    scoring.ts
+  types.ts
+  utils.ts
+
+public/
+```
+
+## Google Sheets Data Model
+
+The backend is Google Sheets. These tabs are required:
+
+- `Bottles`
+- `MyShelf`
+- `TastingNotes`
+- `Distilleries`
+- `StoreFinds`
+- `Producers`
+- `BottleRelationships`
+
+### Bottles
+
+Stores canonical bottle records.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable bottle identifier |
+| `name` | Bottle name |
+| `brandFamily` | Brand family name when known |
+| `style` | Bourbon, rye, wheated bourbon, finished rye, etc. |
+| `proof` | Bottle proof |
+| `ageStatement` | Age statement text |
+| `msrp` | MSRP when known |
+| `typicalPrice` | Typical observed shelf price |
+| `mashbill` | Mashbill text when known |
+| `flavorTags` | Comma-separated tags |
+| `notes` | General bottle notes |
+| `active` | Whether the bottle should appear in normal browsing |
+
+### BottleRelationships
+
+Stores relationship data between bottles and entities. This is the most important modeling table.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable relationship identifier |
+| `bottleId` | Related bottle ID |
+| `entityId` | Related producer, distillery, owner, bottler, source, or brand family ID |
+| `relationshipType` | Producer, owner, distillery, bottled by, sourced from, brand family, contract distilled by |
+| `confidence` | High, Medium, Low, or Unknown |
+| `sourceNotes` | Short note explaining the evidence or uncertainty |
+| `lastVerified` | Date this relationship was last checked |
+
+### Producers
+
+Stores producer-like entities. Internally, the app should treat producers, owners, bottlers, sources, and brand families as entities rather than assuming every entry is a distillery.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable entity identifier |
+| `name` | Entity name |
+| `entityType` | Producer, owner, distillery, bottler, source, or brand family |
+| `parentEntityId` | Optional parent entity |
+| `location` | Entity location |
+| `notes` | Entity notes |
+
+### Distilleries
+
+Stores distillery-specific records where a separate distillery tab is useful.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable distillery identifier |
+| `name` | Distillery name |
+| `producerId` | Related producer or owner ID |
+| `location` | Distillery location |
+| `notes` | Distillery notes |
+
+### MyShelf
+
+Stores personal bottle state.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable shelf entry identifier |
+| `bottleId` | Related bottle ID |
+| `status` | Tried, own, want, like, dislike, or avoid |
+| `personalRating` | Personal rating |
+| `ownedQuantity` | Number owned |
+| `openBottle` | Whether a bottle is open |
+| `favorite` | Whether this is a favorite |
+| `notes` | Personal notes |
+
+### TastingNotes
+
+Stores tasting history and impressions.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable tasting note identifier |
+| `bottleId` | Related bottle ID |
+| `date` | Tasting date |
+| `rating` | Rating for this tasting |
+| `nose` | Nose notes |
+| `palate` | Palate notes |
+| `finish` | Finish notes |
+| `flavorTags` | Comma-separated flavor tags |
+| `wouldBuyAgain` | Buy-again flag |
+| `notes` | General tasting notes |
+
+### StoreFinds
+
+Stores shopping evaluations.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable store-find identifier |
+| `bottleName` | Bottle name typed in store mode |
+| `matchedBottleId` | Matched canonical bottle ID when available |
+| `storeName` | Store name |
+| `price` | Shelf price |
+| `proof` | Observed proof |
+| `size` | Bottle size |
+| `seenDate` | Date seen |
+| `decision` | Buy, consider, pass, research, or avoid |
+| `notes` | Shopping notes |
+
+## TypeScript Interfaces
+
+Core shared types should live in `lib/types.ts`.
+
+```ts
+export type Confidence = "High" | "Medium" | "Low" | "Unknown";
+
+export type RelationshipType =
+  | "producer"
+  | "owner"
+  | "distillery"
+  | "bottled_by"
+  | "sourced_from"
+  | "brand_family"
+  | "contract_distilled_by";
+
+export type EntityType =
+  | "producer"
+  | "owner"
+  | "distillery"
+  | "bottler"
+  | "source"
+  | "brand_family";
+
+export interface Bottle {
+  id: string;
+  name: string;
+  brandFamily?: string;
+  style?: string;
+  proof?: number;
+  ageStatement?: string;
+  msrp?: number;
+  typicalPrice?: number;
+  mashbill?: string;
+  flavorTags: string[];
+  notes?: string;
+  active: boolean;
+}
+
+export interface BottleRelationship {
+  id: string;
+  bottleId: string;
+  entityId: string;
+  relationshipType: RelationshipType;
+  confidence: Confidence;
+  sourceNotes?: string;
+  lastVerified?: string;
+}
+
+export interface ProducerEntity {
+  id: string;
+  name: string;
+  entityType: EntityType;
+  parentEntityId?: string;
+  location?: string;
+  notes?: string;
+}
+
+export interface Distillery {
+  id: string;
+  name: string;
+  producerId?: string;
+  location?: string;
+  notes?: string;
+}
+
+export type ShelfStatus =
+  | "tried"
+  | "own"
+  | "want"
+  | "like"
+  | "dislike"
+  | "avoid";
+
+export interface ShelfEntry {
+  id: string;
+  bottleId: string;
+  status: ShelfStatus;
+  personalRating?: number;
+  ownedQuantity?: number;
+  openBottle?: boolean;
+  favorite?: boolean;
+  notes?: string;
+}
+
+export interface TastingNote {
+  id: string;
+  bottleId: string;
+  date?: string;
+  rating?: number;
+  nose?: string;
+  palate?: string;
+  finish?: string;
+  flavorTags: string[];
+  wouldBuyAgain?: boolean;
+  notes?: string;
+}
+
+export type StoreDecision = "buy" | "consider" | "pass" | "research" | "avoid";
+
+export interface StoreFind {
+  id: string;
+  bottleName: string;
+  matchedBottleId?: string;
+  storeName?: string;
+  price?: number;
+  proof?: number;
+  size?: string;
+  seenDate?: string;
+  decision?: StoreDecision;
+  notes?: string;
+}
+```
+
+## Data Access Approach
+
+- Use Google Sheets API from server-side code only.
+- Store Google credentials and spreadsheet IDs in environment variables.
+- Keep Sheets client code inside `lib/google-sheets`.
+- Convert raw sheet rows into typed objects using mapper functions.
+- Use server components or route handlers for data loading.
+- Add lightweight caching with Next.js `revalidate` or memoized fetch helpers.
+- Treat Google Sheets as the source of truth.
+- Do not add SQLite, Prisma, or a local database.
+
+Expected future environment variables:
+
+```text
+GOOGLE_SHEETS_SPREADSHEET_ID=
+GOOGLE_SERVICE_ACCOUNT_EMAIL=
+GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY=
+```
+
+## Required Pages
+
+### Home / Dashboard
+
+Show recent shelf activity, wanted bottles, favorites, quick access to Store Mode, and useful relationship discoveries.
+
+### Discover
+
+Provide searchable and filterable bottle browsing by name, style, proof, price range, flavor tags, relationship entity, and confidence level.
+
+### Bottle Detail
+
+Show bottle metadata, personal shelf status, tasting notes, similar bottles, and a required "Who Makes This?" section.
+
+The "Who Makes This?" section must show:
+
+- Relationship type
+- Entity name
+- Entity type
+- Confidence
+- Source notes
+- Last verified
+
+### My Shelf
+
+Track bottles that are tried, owned, wanted, liked, disliked, or avoided.
+
+### Store Mode
+
+Provide a fast mobile-first evaluation flow for liquor-store use. It should emphasize search, proof, price, known relationships, personal status, and quick decisions.
+
+### Producer / Distillery Explorer
+
+Search entities such as Heaven Hill, Buffalo Trace, Wild Turkey, Brown-Forman, Four Roses, MGP / Ross & Squibb, Willett, Bardstown Bourbon Company, or New Riff. Show connected bourbons and ryes grouped by relationship type.
+
+## Recommendation Approach
+
+Recommendations should start with a transparent scoring model, not hidden automation.
+
+Factors:
+
+- Personal ratings
+- Matching flavor tags
+- Shared producer, distillery, owner, bottler, source, or brand family
+- Similar proof
+- Similar price range
+- Same or related style
+- Avoid and dislike statuses should reduce or exclude recommendations
+
+## Page Implementation Sequence
+
+1. Scaffold the Next.js app with TypeScript and Tailwind.
+2. Add shared types and the Google Sheets access layer.
+3. Build placeholder routes for all required pages.
+4. Build Home / Dashboard.
+5. Build Discover.
+6. Build Bottle Detail, including "Who Makes This?".
+7. Build My Shelf.
+8. Build Store Mode.
+9. Build Producer / Distillery Explorer.
+10. Add recommendation scoring.
+11. Polish responsive behavior for laptop and mobile store use.
+
+## Risks And Questions
+
+- Google Sheets writes need careful row handling to avoid overwriting the wrong data.
+- Relationship data may be incomplete, conflicting, or uncertain, so the UI must show confidence clearly.
+- Some entities may appear both in `Producers` and `Distilleries`; the app should use a canonical entity model internally where practical.
+- Store Mode should initially support quick capture and evaluation without external inventory or price APIs.
+- Live Google Sheets integration requires credential setup before deployment.
+
+## First Small Coding Task Recommendation
+
+After this planning commit, scaffold the Next.js app with TypeScript and Tailwind, then add:
+
+- Shared types in `lib/types.ts`
+- Initial app shell layout
+- Placeholder pages for the six required routes
+- `.env.local.example` documenting required Google Sheets variables
+
+Do not wire live Google Sheets reads until the sheet schema is confirmed.
