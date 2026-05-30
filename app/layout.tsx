@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 const navItems = [
   { href: "/", label: "Home" },
   { href: "/discover", label: "Discover" },
+  { href: "/producers", label: "Distilleries / Producers" },
   { href: "/shelf", label: "My Shelf" },
   { href: "/store-mode", label: "Store Mode" },
-  { href: "/producers", label: "Distilleries / Producers" },
 ];
 
 export default function RootLayout({
