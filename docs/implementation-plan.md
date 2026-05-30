@@ -394,6 +394,10 @@ Factors:
 - Store Mode should initially support quick capture and evaluation without external inventory or price APIs.
 - Live Google Sheets integration requires credential setup before deployment.
 
+## Work On Later
+
+- Add a refresh button to update the app with latest bourbon releases and pricing. This should remain future scope because it requires current external data sources and should not become a price tracking API integration unless explicitly approved.
+
 ## First Small Coding Task Recommendation
 
 After this planning commit, scaffold the Next.js app with TypeScript and Tailwind, then add:
