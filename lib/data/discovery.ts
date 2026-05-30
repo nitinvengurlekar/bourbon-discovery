@@ -1,0 +1,88 @@
+import {
+  seedBottleRelationships,
+  seedBottles,
+  seedDistilleries,
+  seedProducers,
+} from "@/lib/seed-data";
+import type { Bottle, BottleRelationship, BottleStyle, Confidence, Producer } from "@/lib/types";
+
+export interface BottleRelationshipView extends BottleRelationship {
+  entity?: Producer;
+}
+
+export interface DiscoverBottle extends Bottle {
+  relationships: BottleRelationshipView[];
+}
+
+export interface DiscoverFilters {
+  search?: string;
+  style?: string;
+  producerId?: string;
+  confidence?: Confidence | "all";
+}
+
+export function getDiscoverBottles(filters: DiscoverFilters = {}): DiscoverBottle[] {
+  const search = filters.search?.trim().toLowerCase();
+
+  return seedBottles
+    .filter((bottle) => bottle.active)
+    .map((bottle) => ({
+      ...bottle,
+      relationships: seedBottleRelationships
+        .filter((relationship) => relationship.bottleId === bottle.id)
+        .map((relationship) => ({
+          ...relationship,
+          entity: seedProducers.find((producer) => producer.id === relationship.entityId),
+        })),
+    }))
+    .filter((bottle) => {
+      const producerNames = bottle.relationships
+        .map((relationship) => relationship.entity?.name)
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const tags = bottle.flavorTags.join(" ").toLowerCase();
+      const matchesSearch =
+        !search ||
+        bottle.name.toLowerCase().includes(search) ||
+        bottle.brandFamily?.toLowerCase().includes(search) ||
+        tags.includes(search) ||
+        producerNames.includes(search);
+
+      const matchesStyle = !filters.style || filters.style === "all" || bottle.style === filters.style;
+      const matchesProducer =
+        !filters.producerId ||
+        filters.producerId === "all" ||
+        bottle.relationships.some((relationship) => relationship.entityId === filters.producerId);
+      const matchesConfidence =
+        !filters.confidence ||
+        filters.confidence === "all" ||
+        bottle.relationships.some((relationship) => relationship.confidence === filters.confidence);
+
+      return matchesSearch && matchesStyle && matchesProducer && matchesConfidence;
+    });
+}
+
+export function getDiscoverProducers(): Producer[] {
+  return seedProducers;
+}
+
+export function getDiscoverStyles(): string[] {
+  return Array.from(
+    new Set(
+      seedBottles
+        .map((bottle) => bottle.style)
+        .filter((style): style is BottleStyle => Boolean(style)),
+    ),
+  ).sort();
+}
+
+export function getSeedSummary() {
+  return {
+    bottleCount: seedBottles.length,
+    producerCount: seedProducers.length,
+    distilleryCount: seedDistilleries.length,
+    relationshipCount: seedBottleRelationships.length,
+  };
+}

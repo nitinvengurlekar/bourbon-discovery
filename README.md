@@ -47,10 +47,10 @@ If the private key contains escaped newlines, keep them as `\n`; the app configu
 4. Start the development server:
 
 ```bash
-npm run dev
+npm run dev:3010
 ```
 
-5. Open `http://localhost:3000`.
+5. Open `http://127.0.0.1:3010`.
 
 ## Current Routes
 
