@@ -6,6 +6,11 @@ This project is a personal bourbon and rye discovery app for one user. It will u
 
 The main product goal is to make whiskey relationship data easy to explore without pretending that uncertain producer, owner, distillery, bottler, or source information is always definitive.
 
+## Project Notes
+
+- Unless the user specifically calls out rye as separate, the term "bourbon" should be treated as shorthand for bourbon and rye together.
+- The shared ChatGPT starting point at `https://chatgpt.com/s/t_6a1a2a73829c8191847b9c7bf8baeff2` should be used as seed context for an initial producer/distillery list. It includes Buffalo Trace, Heaven Hill, Wild Turkey, Maker's Mark, Woodford Reserve, Michter's, Old Forester / Brown-Forman, Bardstown Bourbon Company, New Riff, and WhistlePig.
+
 ## Core Goals
 
 1. Help discover which bottles are connected to which producers, owners, distilleries, brand families, bottlers, or sources.
