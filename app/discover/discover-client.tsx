@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { Confidence } from "@/lib/types";
 import type { DiscoverBottle } from "@/lib/data/discovery";
+import { formatLabel, formatPrice } from "@/lib/format";
 
 interface DiscoverClientProps {
   bottles: DiscoverBottle[];
@@ -11,17 +13,6 @@ interface DiscoverClientProps {
 }
 
 const confidenceOptions: Array<Confidence | "all"> = ["all", "High", "Medium", "Low", "Unknown"];
-
-function formatLabel(value?: string) {
-  if (!value) {
-    return "Unknown";
-  }
-
-  return value
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 export function DiscoverClient({ bottles, producers, styles }: DiscoverClientProps) {
   const [search, setSearch] = useState("");
@@ -145,7 +136,11 @@ export function DiscoverClient({ bottles, producers, styles }: DiscoverClientPro
           <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-charcoal">{bottle.name}</h2>
+                <h2 className="text-xl font-semibold text-charcoal">
+                  <Link className="transition hover:text-copper" href={`/bottles/${bottle.id}`}>
+                    {bottle.name}
+                  </Link>
+                </h2>
                 <p className="text-sm text-charcoal/65">{bottle.brandFamily ?? "Unknown brand family"}</p>
               </div>
               <span className="rounded bg-rye/25 px-2 py-1 text-sm font-medium text-charcoal">
@@ -160,9 +155,7 @@ export function DiscoverClient({ bottles, producers, styles }: DiscoverClientPro
               </div>
               <div>
                 <dt className="text-charcoal/55">Price</dt>
-                <dd className="font-semibold text-charcoal">
-                  {bottle.typicalPrice ? `$${bottle.typicalPrice}` : "Unknown"}
-                </dd>
+                <dd className="font-semibold text-charcoal">{formatPrice(bottle.typicalPrice)}</dd>
               </div>
               <div>
                 <dt className="text-charcoal/55">Age</dt>
@@ -179,7 +172,12 @@ export function DiscoverClient({ bottles, producers, styles }: DiscoverClientPro
             </div>
 
             <div className="mt-4 space-y-2 border-t border-charcoal/10 pt-4">
-              <p className="text-sm font-semibold text-charcoal">Who makes this?</p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-charcoal">Who makes this?</p>
+                <Link className="text-sm font-medium text-copper hover:text-charcoal" href={`/bottles/${bottle.id}`}>
+                  Details
+                </Link>
+              </div>
               {bottle.relationships.map((relationship) => (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-charcoal/75" key={relationship.id}>
                   <span>{formatLabel(relationship.relationshipType)}</span>

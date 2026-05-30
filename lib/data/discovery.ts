@@ -68,6 +68,10 @@ export function getDiscoverProducers(): Producer[] {
   return seedProducers;
 }
 
+export function getDiscoverBottleById(id: string): DiscoverBottle | undefined {
+  return getDiscoverBottles().find((bottle) => bottle.id === id);
+}
+
 export function getDiscoverStyles(): string[] {
   return Array.from(
     new Set(
