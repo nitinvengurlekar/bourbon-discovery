@@ -4,7 +4,7 @@ import {
   seedDistilleries,
   seedProducers,
 } from "@/lib/seed-data";
-import type { Bottle, BottleRelationship, BottleStyle, Confidence, Producer } from "@/lib/types";
+import type { Bottle, BottleRelationship, BottleStyle, Confidence, Distillery, Producer } from "@/lib/types";
 
 export interface BottleRelationshipView extends BottleRelationship {
   entity?: Producer;
@@ -19,6 +19,20 @@ export interface DiscoverFilters {
   style?: string;
   producerId?: string;
   confidence?: Confidence | "all";
+}
+
+export interface EntityBottleConnection {
+  bottle: Bottle;
+  relationship: BottleRelationship;
+}
+
+export interface EntityExplorerRecord extends Producer {
+  distilleries: Distillery[];
+  connections: EntityBottleConnection[];
+  groupedConnections: Array<{
+    relationshipType: string;
+    connections: EntityBottleConnection[];
+  }>;
 }
 
 export function getDiscoverBottles(filters: DiscoverFilters = {}): DiscoverBottle[] {
@@ -70,6 +84,36 @@ export function getDiscoverProducers(): Producer[] {
 
 export function getDiscoverBottleById(id: string): DiscoverBottle | undefined {
   return getDiscoverBottles().find((bottle) => bottle.id === id);
+}
+
+export function getEntityExplorerRecords(): EntityExplorerRecord[] {
+  return seedProducers
+    .map((producer) => {
+      const connections = seedBottleRelationships
+        .filter((relationship) => relationship.entityId === producer.id)
+        .map((relationship) => ({
+          relationship,
+          bottle: seedBottles.find((bottle) => bottle.id === relationship.bottleId),
+        }))
+        .filter((connection): connection is EntityBottleConnection => Boolean(connection.bottle));
+
+      const relationshipTypes = Array.from(
+        new Set(connections.map((connection) => connection.relationship.relationshipType)),
+      ).sort();
+
+      return {
+        ...producer,
+        distilleries: seedDistilleries.filter((distillery) => distillery.producerId === producer.id),
+        connections,
+        groupedConnections: relationshipTypes.map((relationshipType) => ({
+          relationshipType,
+          connections: connections.filter(
+            (connection) => connection.relationship.relationshipType === relationshipType,
+          ),
+        })),
+      };
+    })
+    .sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function getDiscoverStyles(): string[] {
