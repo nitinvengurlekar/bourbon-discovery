@@ -112,6 +112,8 @@ Stores canonical bottle records.
 | `notes` | General bottle notes |
 | `active` | Whether the bottle should appear in normal browsing |
 
+Template: `docs/google-sheets/bottles-template.csv` includes these Bottles columns plus example rows for exact and unknown mash bill data.
+
 ### BottleRelationships
 
 Stores relationship data between bottles and entities. This is the most important modeling table.
