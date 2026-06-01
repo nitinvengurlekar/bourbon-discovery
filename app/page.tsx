@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getDiscoverBottles, getEntityExplorerRecords, getSeedSummary } from "@/lib/data/discovery";
 
-export default function HomePage() {
-  const summary = getSeedSummary();
-  const highConfidenceCount = getDiscoverBottles({
+export default async function HomePage() {
+  const summary = await getSeedSummary();
+  const highConfidenceCount = (await getDiscoverBottles({
     confidence: "High",
-  }).length;
-  const entityRecords = getEntityExplorerRecords();
+  })).length;
+  const entityRecords = await getEntityExplorerRecords();
   const topEntities = entityRecords
     .filter((record) => record.connections.length > 0)
     .sort((left, right) => right.connections.length - left.connections.length)

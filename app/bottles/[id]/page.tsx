@@ -10,15 +10,17 @@ interface BottleDetailPageProps {
   }>;
 }
 
-export function generateStaticParams() {
-  return getDiscoverBottles().map((bottle) => ({
+export async function generateStaticParams() {
+  const bottles = await getDiscoverBottles();
+
+  return bottles.map((bottle) => ({
     id: bottle.id,
   }));
 }
 
 export default async function BottleDetailPage({ params }: BottleDetailPageProps) {
   const { id } = await params;
-  const bottle = getDiscoverBottleById(id);
+  const bottle = await getDiscoverBottleById(id);
 
   if (!bottle) {
     notFound();

@@ -1,11 +1,13 @@
 import { DiscoverClient } from "@/app/discover/discover-client";
 import { getDiscoverBottles, getDiscoverProducers, getDiscoverStyles, getSeedSummary } from "@/lib/data/discovery";
 
-export default function DiscoverPage() {
-  const bottles = getDiscoverBottles();
-  const producers = getDiscoverProducers();
-  const styles = getDiscoverStyles();
-  const summary = getSeedSummary();
+export default async function DiscoverPage() {
+  const [bottles, producers, styles, summary] = await Promise.all([
+    getDiscoverBottles(),
+    getDiscoverProducers(),
+    getDiscoverStyles(),
+    getSeedSummary(),
+  ]);
 
   return (
     <section className="space-y-6">
@@ -25,7 +27,7 @@ export default function DiscoverPage() {
         </div>
       </div>
 
-      <DiscoverClient bottles={bottles} producers={producers} styles={styles} />
+      <DiscoverClient bottles={bottles} producers={producers} styles={styles} summary={summary} />
     </section>
   );
 }

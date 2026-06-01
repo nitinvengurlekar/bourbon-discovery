@@ -1,9 +1,8 @@
 import { ProducersClient } from "@/app/producers/producers-client";
 import { getEntityExplorerRecords, getSeedSummary } from "@/lib/data/discovery";
 
-export default function ProducersPage() {
-  const records = getEntityExplorerRecords();
-  const summary = getSeedSummary();
+export default async function ProducersPage() {
+  const [records, summary] = await Promise.all([getEntityExplorerRecords(), getSeedSummary()]);
 
   return (
     <section className="space-y-6">
