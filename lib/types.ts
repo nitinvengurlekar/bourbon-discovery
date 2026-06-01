@@ -1,5 +1,17 @@
 export type Confidence = "High" | "Medium" | "Low" | "Unknown";
 
+export type MashBillType =
+  | "Low-Rye Bourbon"
+  | "Traditional Bourbon"
+  | "High-Rye Bourbon"
+  | "Wheated Bourbon"
+  | "Four-Grain Bourbon"
+  | "Rye Whiskey"
+  | "High-Rye Rye"
+  | "Barely Legal Rye"
+  | "MGP 95/5 Rye"
+  | "Unknown";
+
 export type BottleStyle =
   | "bourbon"
   | "rye"
@@ -17,7 +29,17 @@ export interface Bottle {
   ageStatement?: string;
   msrp?: number;
   typicalPrice?: number;
-  mashbill?: string;
+  mashBill?: string;
+  mashBillFamily?: string;
+  mashBillType?: MashBillType;
+  cornPct?: number;
+  ryePct?: number;
+  wheatPct?: number;
+  maltedBarleyPct?: number;
+  otherGrainPct?: number;
+  mashBillConfidence?: Confidence;
+  mashBillSource?: string;
+  mashBillNotes?: string;
   flavorTags: string[];
   notes?: string;
   active: boolean;

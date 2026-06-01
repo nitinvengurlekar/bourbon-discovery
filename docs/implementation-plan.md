@@ -97,7 +97,17 @@ Stores canonical bottle records.
 | `ageStatement` | Age statement text |
 | `msrp` | MSRP when known |
 | `typicalPrice` | Typical observed shelf price |
-| `mashbill` | Mashbill text when known |
+| `mash_bill` | Display mash bill text when known |
+| `mash_bill_family` | Known mash bill family, such as Mash Bill #1 |
+| `mash_bill_type` | Discovery classification, such as Wheated Bourbon or High-Rye Bourbon |
+| `corn_pct` | Optional corn percentage |
+| `rye_pct` | Optional rye percentage |
+| `wheat_pct` | Optional wheat percentage |
+| `malted_barley_pct` | Optional malted barley percentage |
+| `other_grain_pct` | Optional other grain percentage |
+| `mash_bill_confidence` | High, Medium, Low, or Unknown |
+| `mash_bill_source` | Source label or citation note for mash bill data |
+| `mash_bill_notes` | Notes explaining uncertainty or context |
 | `flavorTags` | Comma-separated tags |
 | `notes` | General bottle notes |
 | `active` | Whether the bottle should appear in normal browsing |
@@ -223,7 +233,17 @@ export interface Bottle {
   ageStatement?: string;
   msrp?: number;
   typicalPrice?: number;
-  mashbill?: string;
+  mashBill?: string;
+  mashBillFamily?: string;
+  mashBillType?: string;
+  cornPct?: number;
+  ryePct?: number;
+  wheatPct?: number;
+  maltedBarleyPct?: number;
+  otherGrainPct?: number;
+  mashBillConfidence?: string;
+  mashBillSource?: string;
+  mashBillNotes?: string;
   flavorTags: string[];
   notes?: string;
   active: boolean;
