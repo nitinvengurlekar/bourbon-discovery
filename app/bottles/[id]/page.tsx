@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoverBottleById, getDiscoverBottles } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
+import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
 
 interface BottleDetailPageProps {
   params: Promise<{
@@ -22,6 +23,9 @@ export default async function BottleDetailPage({ params }: BottleDetailPageProps
   if (!bottle) {
     notFound();
   }
+
+  const mashBillDisplay = getMashBillDisplay(bottle);
+  const mashBillTags = getMashBillTags(bottle);
 
   return (
     <article className="space-y-8">
@@ -69,6 +73,58 @@ export default async function BottleDetailPage({ params }: BottleDetailPageProps
             </span>
           ))}
         </div>
+      </section>
+
+      <section className="rounded border border-charcoal/10 bg-white p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-sm font-medium uppercase text-copper">Discovery Metadata</p>
+            <h2 className="mt-1 text-xl font-semibold text-charcoal">Mash Bill</h2>
+          </div>
+          <span className="w-fit rounded bg-charcoal/5 px-2 py-1 text-xs font-medium text-charcoal">
+            {bottle.mashBillConfidence ?? "Unknown"}
+          </span>
+        </div>
+
+        <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+          <div>
+            <dt className="text-charcoal/55">Mash Bill</dt>
+            <dd className="mt-1 font-semibold text-charcoal">{mashBillDisplay}</dd>
+          </div>
+          <div>
+            <dt className="text-charcoal/55">Family</dt>
+            <dd className="mt-1 font-semibold text-charcoal">{bottle.mashBillFamily ?? "Unknown"}</dd>
+          </div>
+          <div>
+            <dt className="text-charcoal/55">Type</dt>
+            <dd className="mt-1 font-semibold text-charcoal">{bottle.mashBillType ?? "Unknown"}</dd>
+          </div>
+        </dl>
+
+        {mashBillTags.length ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {mashBillTags.map((tag) => (
+              <span className="rounded border border-charcoal/10 bg-paper px-2 py-1 text-xs text-charcoal/70" key={tag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+
+        {bottle.mashBillSource || bottle.mashBillNotes ? (
+          <div className="mt-4 space-y-2 border-t border-charcoal/10 pt-4 text-sm text-charcoal/70">
+            {bottle.mashBillSource ? (
+              <p>
+                <span className="font-semibold text-charcoal">Source:</span> {bottle.mashBillSource}
+              </p>
+            ) : null}
+            {bottle.mashBillNotes ? (
+              <p>
+                <span className="font-semibold text-charcoal">Notes:</span> {bottle.mashBillNotes}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section className="space-y-4">
