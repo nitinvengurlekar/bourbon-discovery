@@ -4,12 +4,12 @@ A personal bourbon and rye discovery app built with Next.js App Router, React, T
 
 ## Phase 1 Scope
 
-This repository currently contains the app structure, shared TypeScript interfaces, a Turso-ready catalog data layer, seed catalog import scripts, and mobile-friendly discovery screens.
+This repository currently contains the app structure, shared TypeScript interfaces, a Turso-ready catalog data layer, seed catalog import scripts, mobile-friendly discovery screens, and a private app passcode for catalog refresh.
 
 Phase 1 intentionally does not include:
 
 - Full UI implementation
-- Authentication
+- Public authentication
 - Public accounts
 - Live personal-data writes
 - Full offline edit sync
@@ -43,7 +43,7 @@ APP_ACCESS_TOKEN=
 CATALOG_FALLBACK_TO_SEED=true
 ```
 
-`APP_ACCESS_TOKEN` protects catalog API routes. In development, API routes are allowed without it.
+`APP_ACCESS_TOKEN` protects catalog API routes. Enter that value in the app when Discover asks for the private catalog refresh passcode; the app saves a same-device session cookie.
 
 4. Apply migrations and import the current catalog after Turso credentials are configured:
 

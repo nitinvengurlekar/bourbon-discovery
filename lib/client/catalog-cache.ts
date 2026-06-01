@@ -16,6 +16,12 @@ export interface CatalogPayload {
   cachedAt: string;
 }
 
+export interface CatalogLoadResult {
+  payload?: CatalogPayload;
+  source: "network" | "cache" | "none";
+  needsAccess?: boolean;
+}
+
 function openCatalogDb() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(dbName, 1);
@@ -62,10 +68,26 @@ export function setCatalogAccessToken(token: string) {
   window.localStorage.setItem(accessTokenKey, token);
 }
 
-export async function loadCatalogWithCache(): Promise<{ payload?: CatalogPayload; source: "network" | "cache" | "none" }> {
+export async function unlockCatalogAccess(passcode: string) {
+  const response = await fetch("/api/access", {
+    body: JSON.stringify({ passcode }),
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+
+  if (!response.ok) {
+    throw new Error("Invalid passcode");
+  }
+}
+
+export async function loadCatalogWithCache(): Promise<CatalogLoadResult> {
+  let needsAccess = false;
+
   try {
     const token = getStoredAccessToken();
     const response = await fetch("/api/catalog", {
+      credentials: "same-origin",
       headers: token ? { "x-app-access-token": token } : undefined,
     });
 
@@ -74,11 +96,12 @@ export async function loadCatalogWithCache(): Promise<{ payload?: CatalogPayload
       await writeCachedCatalog(payload);
       return { payload, source: "network" };
     }
+
+    needsAccess = response.status === 401;
   } catch {
     // Use the local cache below when the network or API is unavailable.
   }
 
   const cachedPayload = await readCachedCatalog();
-  return cachedPayload ? { payload: cachedPayload, source: "cache" } : { source: "none" };
+  return cachedPayload ? { payload: cachedPayload, source: "cache", needsAccess } : { source: "none", needsAccess };
 }
-

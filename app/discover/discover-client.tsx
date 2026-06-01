@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Confidence } from "@/lib/types";
 import type { DiscoverBottle, SeedSummary } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
 import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
-import { loadCatalogWithCache } from "@/lib/client/catalog-cache";
+import { loadCatalogWithCache, unlockCatalogAccess } from "@/lib/client/catalog-cache";
 
 interface DiscoverClientProps {
   bottles: DiscoverBottle[];
@@ -28,30 +28,79 @@ export function DiscoverClient({
   const [styles, setStyles] = useState(initialStyles);
   const [summary, setSummary] = useState(initialSummary);
   const [catalogSource, setCatalogSource] = useState<"server" | "network" | "cache">("server");
+  const [needsAccess, setNeedsAccess] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [accessStatus, setAccessStatus] = useState<"idle" | "checking" | "unlocked" | "error">("idle");
+  const [accessError, setAccessError] = useState("");
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState("all");
   const [producerId, setProducerId] = useState("all");
   const [confidence, setConfidence] = useState<Confidence | "all">("all");
 
+  const applyCatalogPayload = useCallback((payload: {
+    bottles: DiscoverBottle[];
+    producers: Array<{ id: string; name: string }>;
+    styles: string[];
+    summary: SeedSummary;
+  }) => {
+    setBottles(payload.bottles);
+    setProducers(payload.producers);
+    setStyles(payload.styles);
+    setSummary(payload.summary);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
-    loadCatalogWithCache().then(({ payload, source }) => {
-      if (cancelled || !payload || source === "none") {
+    loadCatalogWithCache().then(({ payload, source, needsAccess: catalogNeedsAccess }) => {
+      if (cancelled) {
         return;
       }
 
-      setBottles(payload.bottles);
-      setProducers(payload.producers);
-      setStyles(payload.styles);
-      setSummary(payload.summary);
+      if (!payload || source === "none") {
+        setNeedsAccess(Boolean(catalogNeedsAccess));
+        return;
+      }
+
+      applyCatalogPayload(payload);
       setCatalogSource(source);
+      setNeedsAccess(Boolean(catalogNeedsAccess));
     });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyCatalogPayload]);
+
+  const handleUnlockCatalog = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!passcode.trim()) {
+      setAccessError("Passcode required");
+      setAccessStatus("error");
+      return;
+    }
+
+    setAccessStatus("checking");
+    setAccessError("");
+
+    try {
+      await unlockCatalogAccess(passcode);
+      const { payload, source, needsAccess: catalogNeedsAccess } = await loadCatalogWithCache();
+
+      if (payload && source !== "none") {
+        applyCatalogPayload(payload);
+        setCatalogSource(source);
+      }
+
+      setNeedsAccess(Boolean(catalogNeedsAccess));
+      setAccessStatus("unlocked");
+      setPasscode("");
+    } catch {
+      setAccessError("Passcode did not match");
+      setAccessStatus("error");
+    }
+  };
 
   const filteredBottles = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -156,6 +205,7 @@ export function DiscoverClient({
           Showing <span className="font-semibold text-charcoal">{filteredBottles.length}</span> of{" "}
           <span className="font-semibold text-charcoal">{summary.bottleCount}</span> bottles
           {catalogSource === "cache" ? <span className="ml-2 text-copper">cached</span> : null}
+          {catalogSource === "network" ? <span className="ml-2 text-green-700">live</span> : null}
         </p>
         <button
           className="rounded border border-charcoal/15 px-3 py-2 text-charcoal transition hover:border-copper"
@@ -170,6 +220,37 @@ export function DiscoverClient({
           Reset
         </button>
       </div>
+
+      {needsAccess ? (
+        <form
+          className="grid gap-3 rounded border border-copper/30 bg-white p-4 text-sm shadow-sm sm:grid-cols-[1fr_auto]"
+          onSubmit={handleUnlockCatalog}
+        >
+          <label className="space-y-1">
+            <span className="font-medium text-charcoal">Catalog refresh passcode</span>
+            <input
+              autoComplete="current-password"
+              className="w-full rounded border border-charcoal/20 bg-paper px-3 py-2 text-base outline-none transition focus:border-copper"
+              onChange={(event) => setPasscode(event.target.value)}
+              placeholder="Private passcode"
+              type="password"
+              value={passcode}
+            />
+            {accessError ? <span className="block text-xs font-medium text-red-700">{accessError}</span> : null}
+          </label>
+          <button
+            className="self-end rounded bg-charcoal px-4 py-2 font-semibold text-paper transition hover:bg-copper disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={accessStatus === "checking"}
+            type="submit"
+          >
+            {accessStatus === "checking" ? "Checking" : "Unlock"}
+          </button>
+        </form>
+      ) : accessStatus === "unlocked" ? (
+        <p className="rounded border border-green-700/20 bg-white px-4 py-3 text-sm font-medium text-green-800">
+          Catalog refresh unlocked on this device.
+        </p>
+      ) : null}
 
       <section className="grid gap-4 md:grid-cols-2">
         {filteredBottles.map((bottle) => (

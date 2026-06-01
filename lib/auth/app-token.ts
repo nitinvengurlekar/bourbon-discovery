@@ -1,5 +1,7 @@
 import { getAppAccessToken } from "../config";
 
+export const appAccessCookieName = "bourbon_app_access";
+
 export function isAppAccessConfigured() {
   return Boolean(getAppAccessToken());
 }
