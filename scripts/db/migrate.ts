@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@libsql/client";
+import "./load-env.ts";
 
 const migrationsDir = join(process.cwd(), "db", "migrations");
 const url = process.env.TURSO_DATABASE_URL;

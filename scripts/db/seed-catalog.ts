@@ -1,4 +1,5 @@
 import { createClient } from "@libsql/client";
+import "./load-env.ts";
 import {
   seedBottleRelationships,
   seedBottles,
