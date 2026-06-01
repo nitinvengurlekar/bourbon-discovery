@@ -1,25 +1,57 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Confidence } from "@/lib/types";
-import type { DiscoverBottle } from "@/lib/data/discovery";
+import type { DiscoverBottle, SeedSummary } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
 import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
+import { loadCatalogWithCache } from "@/lib/client/catalog-cache";
 
 interface DiscoverClientProps {
   bottles: DiscoverBottle[];
   producers: Array<{ id: string; name: string }>;
   styles: string[];
+  summary: SeedSummary;
 }
 
 const confidenceOptions: Array<Confidence | "all"> = ["all", "High", "Medium", "Low", "Unknown"];
 
-export function DiscoverClient({ bottles, producers, styles }: DiscoverClientProps) {
+export function DiscoverClient({
+  bottles: initialBottles,
+  producers: initialProducers,
+  styles: initialStyles,
+  summary: initialSummary,
+}: DiscoverClientProps) {
+  const [bottles, setBottles] = useState(initialBottles);
+  const [producers, setProducers] = useState(initialProducers);
+  const [styles, setStyles] = useState(initialStyles);
+  const [summary, setSummary] = useState(initialSummary);
+  const [catalogSource, setCatalogSource] = useState<"server" | "network" | "cache">("server");
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState("all");
   const [producerId, setProducerId] = useState("all");
   const [confidence, setConfidence] = useState<Confidence | "all">("all");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadCatalogWithCache().then(({ payload, source }) => {
+      if (cancelled || !payload || source === "none") {
+        return;
+      }
+
+      setBottles(payload.bottles);
+      setProducers(payload.producers);
+      setStyles(payload.styles);
+      setSummary(payload.summary);
+      setCatalogSource(source);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredBottles = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -122,7 +154,8 @@ export function DiscoverClient({ bottles, producers, styles }: DiscoverClientPro
       <div className="flex items-center justify-between gap-3 text-sm text-charcoal/70">
         <p>
           Showing <span className="font-semibold text-charcoal">{filteredBottles.length}</span> of{" "}
-          <span className="font-semibold text-charcoal">{bottles.length}</span> seed bottles
+          <span className="font-semibold text-charcoal">{summary.bottleCount}</span> bottles
+          {catalogSource === "cache" ? <span className="ml-2 text-copper">cached</span> : null}
         </p>
         <button
           className="rounded border border-charcoal/15 px-3 py-2 text-charcoal transition hover:border-copper"
