@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { FamilyTree } from "@/app/producers/family-tree";
 import type { EntityExplorerRecord } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
 
@@ -80,6 +81,8 @@ export function ProducersClient({ records }: ProducersClientProps) {
                 </div>
               </div>
             ) : null}
+
+            <FamilyTree record={record} />
 
             <div className="mt-4 space-y-4 border-t border-charcoal/10 pt-4">
               {record.groupedConnections.map((group) => (
