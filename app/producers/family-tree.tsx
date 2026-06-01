@@ -45,7 +45,7 @@ function makePath(from: TreeNode, to: TreeNode) {
   return `M ${startX} ${startY} C ${startX + curve} ${startY}, ${endX - curve} ${endY}, ${endX} ${endY}`;
 }
 
-function splitLabel(label: string, maxLength = 24) {
+function splitLabel(label: string, maxLength = 24, maxLines = 2) {
   if (label.length <= maxLength) {
     return [label];
   }
@@ -68,18 +68,47 @@ function splitLabel(label: string, maxLength = 24) {
     lines.push(current);
   }
 
-  return lines.slice(0, 2);
+  if (lines.length <= maxLines) {
+    return lines;
+  }
+
+  const visibleLines = lines.slice(0, maxLines);
+  const finalLine = visibleLines[maxLines - 1];
+  visibleLines[maxLines - 1] =
+    finalLine.length >= maxLength ? `${finalLine.slice(0, Math.max(0, maxLength - 1))}...` : `${finalLine}...`;
+
+  return visibleLines;
 }
 
-function NodeLabel({ node, align = "start" }: { node: TreeNode; align?: "start" | "middle" }) {
-  const lines = splitLabel(node.label);
+function NodeLabel({
+  node,
+  align = "start",
+  fill = "#25211D",
+  fontSize = 13,
+  fontWeight = 600,
+  lineHeight = 15,
+  maxLength = 24,
+  maxLines = 2,
+  yOffset = 18,
+}: {
+  node: TreeNode;
+  align?: "start" | "middle";
+  fill?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  lineHeight?: number;
+  maxLength?: number;
+  maxLines?: number;
+  yOffset?: number;
+}) {
+  const lines = splitLabel(node.label, maxLength, maxLines);
   const textX = align === "middle" ? node.x + node.width / 2 : node.x + 10;
   const textAnchor = align === "middle" ? "middle" : "start";
 
   return (
-    <text className="fill-charcoal text-[13px] font-semibold" textAnchor={textAnchor} x={textX} y={node.y + 18}>
+    <text fill={fill} fontSize={fontSize} fontWeight={fontWeight} textAnchor={textAnchor} x={textX} y={node.y + yOffset}>
       {lines.map((line, index) => (
-        <tspan dy={index === 0 ? 0 : 15} key={line} x={textX}>
+        <tspan dy={index === 0 ? 0 : lineHeight} key={`${node.id}-${line}-${index}`} x={textX}>
           {line}
         </tspan>
       ))}
@@ -95,17 +124,17 @@ export function FamilyTree({ record }: FamilyTreeProps) {
   }
 
   const bottleRows = record.connections.length;
-  const height = Math.max(260, bottleRows * 48 + styleGroups.length * 22 + 36);
+  const height = Math.max(280, bottleRows * 58 + styleGroups.length * 28 + 44);
   const producerNode: TreeNode = {
     id: record.id,
     label: record.name,
     x: 20,
-    y: height / 2 - 38,
-    width: 180,
-    height: 76,
+    y: height / 2 - 45,
+    width: 260,
+    height: 90,
   };
 
-  let nextBottleY = 26;
+  let nextBottleY = 28;
   const styleNodes: Array<{ node: TreeNode; color: string; connections: EntityBottleConnection[] }> = [];
   const bottleNodes: Array<{ node: TreeNode; color: string; connection: EntityBottleConnection }> = [];
 
@@ -116,33 +145,33 @@ export function FamilyTree({ record }: FamilyTreeProps) {
         node: {
           id: connection.bottle.id,
           label: connection.bottle.name,
-          x: 720,
+          x: 710,
           y: nextBottleY,
           width: 250,
-          height: 34,
+          height: 44,
         },
         color: styleColors[style] ?? styleColors.other,
         connection,
       });
-      nextBottleY += 48;
+      nextBottleY += 58;
     });
 
-    const groupEndY = nextBottleY - 48;
+    const groupEndY = nextBottleY - 58;
     styleNodes.push({
       node: {
         id: style,
         label: formatLabel(style),
-        x: 360,
-        y: (groupStartY + groupEndY) / 2 - 20,
-        width: 180,
-        height: 40,
+        x: 390,
+        y: (groupStartY + groupEndY) / 2 - 24,
+        width: 190,
+        height: 48,
       },
       color: styleColors[style] ?? styleColors.other,
       connections,
     });
 
     if (groupIndex < styleGroups.length - 1) {
-      nextBottleY += 26;
+      nextBottleY += 30;
     }
   });
 
@@ -188,18 +217,16 @@ export function FamilyTree({ record }: FamilyTreeProps) {
           })}
 
           <rect fill="#25211D" height={producerNode.height} rx="4" width={producerNode.width} x={producerNode.x} y={producerNode.y} />
-          <text className="fill-white text-[15px] font-semibold" x={producerNode.x + 12} y={producerNode.y + 32}>
-            {producerNode.label}
-          </text>
-          <text className="fill-white/70 text-[12px]" x={producerNode.x + 12} y={producerNode.y + 52}>
+          <NodeLabel fill="#FFFFFF" fontSize={14} maxLength={24} maxLines={2} node={producerNode} yOffset={28} />
+          <text fill="#D8D1C7" fontSize="12" x={producerNode.x + 10} y={producerNode.y + producerNode.height - 18}>
             {record.connections.length} connected bottles
           </text>
 
           {styleNodes.map(({ node, color, connections }) => (
             <g key={node.id}>
               <rect fill={color} height={node.height} opacity="0.95" rx="4" width={node.width} x={node.x} y={node.y} />
-              <NodeLabel align="middle" node={node} />
-              <text className="fill-charcoal/70 text-[11px]" textAnchor="middle" x={node.x + node.width / 2} y={node.y + 34}>
+              <NodeLabel align="middle" fontSize={13} maxLength={20} maxLines={1} node={node} yOffset={19} />
+              <text fill="#5F554C" fontSize="11" textAnchor="middle" x={node.x + node.width / 2} y={node.y + 37}>
                 {connections.length} bottle{connections.length === 1 ? "" : "s"}
               </text>
             </g>
@@ -209,8 +236,8 @@ export function FamilyTree({ record }: FamilyTreeProps) {
             <a href={`/bottles/${connection.bottle.id}`} key={node.id}>
               <g>
                 <rect fill="#FAF7F1" height={node.height} rx="4" stroke={color} strokeWidth="2" width={node.width} x={node.x} y={node.y} />
-                <NodeLabel node={node} />
-                <text className="fill-charcoal/55 text-[11px]" x={node.x + node.width - 10} y={node.y + 22} textAnchor="end">
+                <NodeLabel fontSize={12} maxLength={25} maxLines={2} node={node} yOffset={18} />
+                <text fill="#7D756C" fontSize="11" x={node.x + node.width - 10} y={node.y + 26} textAnchor="end">
                   {connection.relationship.confidence}
                 </text>
               </g>
