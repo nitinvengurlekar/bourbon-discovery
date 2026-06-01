@@ -4,6 +4,29 @@ export interface GoogleSheetsConfig {
   privateKey: string;
 }
 
+export interface TursoConfig {
+  url: string;
+  authToken?: string;
+}
+
+export function getTursoConfig(): TursoConfig | undefined {
+  const url = process.env.TURSO_DATABASE_URL;
+  const authToken = process.env.TURSO_AUTH_TOKEN;
+
+  if (!url || (!authToken && !url.startsWith("file:"))) {
+    return undefined;
+  }
+
+  return {
+    url,
+    authToken,
+  };
+}
+
+export function getAppAccessToken() {
+  return process.env.APP_ACCESS_TOKEN;
+}
+
 export function getGoogleSheetsConfig(): GoogleSheetsConfig {
   const sheetId = process.env.GOOGLE_SHEET_ID;
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;

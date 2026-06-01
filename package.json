@@ -6,12 +6,15 @@
     "dev": "next dev",
     "dev:3010": "next dev --hostname 127.0.0.1 --port 3010",
     "build": "next build",
+    "db:migrate": "node --no-warnings --experimental-strip-types scripts/db/migrate.ts",
+    "db:seed-catalog": "node --no-warnings --experimental-strip-types scripts/db/seed-catalog.ts",
     "start": "next start",
     "lint": "eslint .",
     "test:recommendations": "node --no-warnings --experimental-strip-types --test tests/recommendation-scoring.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@libsql/client": "^0.17.3",
     "next": "^15.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

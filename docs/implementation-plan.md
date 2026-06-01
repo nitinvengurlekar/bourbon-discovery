@@ -2,7 +2,7 @@
 
 ## Summary
 
-This project is a personal bourbon and rye discovery app for one user. It will use Next.js App Router, React, TypeScript, Tailwind CSS, and the Google Sheets API. The app must be Vercel-compatible and mobile-first, with special attention to fast use while shopping in liquor stores.
+This project is a personal bourbon and rye discovery app for one user. It will use Next.js App Router, React, TypeScript, Tailwind CSS, Turso/libSQL for hosted catalog data, and IndexedDB for mobile caching. The app must be Vercel-compatible and mobile-first, with special attention to fast use while shopping in liquor stores.
 
 The main product goal is to make whiskey relationship data easy to explore without pretending that uncertain producer, owner, distillery, bottler, or source information is always definitive.
 
@@ -71,17 +71,31 @@ lib/
 public/
 ```
 
-## Google Sheets Data Model
+## Runtime Data Model
 
-The backend is Google Sheets. These tabs are required:
+The runtime backend is Turso/libSQL. Google Sheets and CSV files may remain useful as optional import/admin workflows, but they are not the source used by the deployed app.
 
-- `Bottles`
-- `MyShelf`
-- `TastingNotes`
-- `Distilleries`
-- `StoreFinds`
-- `Producers`
-- `BottleRelationships`
+Core runtime tables:
+
+- `bottles`
+- `producers`
+- `distilleries`
+- `bottle_relationships`
+- `personal_bottle_tags`
+- `my_shelf`
+- `tasting_notes`
+- `store_finds`
+- `sync_queue`
+
+The original Google Sheets tab names map to these tables:
+
+- `Bottles` -> `bottles`
+- `Producers` -> `producers`
+- `Distilleries` -> `distilleries`
+- `BottleRelationships` -> `bottle_relationships`
+- `MyShelf` -> `my_shelf`
+- `TastingNotes` -> `tasting_notes`
+- `StoreFinds` -> `store_finds`
 
 ### Bottles
 
@@ -328,21 +342,24 @@ export interface StoreFind {
 
 ## Data Access Approach
 
-- Use Google Sheets API from server-side code only.
-- Store Google credentials and spreadsheet IDs in environment variables.
-- Keep Sheets client code inside `lib/google-sheets`.
-- Convert raw sheet rows into typed objects using mapper functions.
-- Use server components or route handlers for data loading.
+- Use Turso/libSQL from server-side code only.
+- Store Turso credentials and app access tokens in environment variables.
+- Keep DB client code inside `lib/db`.
+- Keep catalog repository code inside `lib/data`.
+- Use server components and route handlers for data loading.
 - Add lightweight caching with Next.js `revalidate` or memoized fetch helpers.
-- Treat Google Sheets as the source of truth.
-- Do not add SQLite, Prisma, or a local database.
+- Treat Turso as the source of truth for runtime catalog data.
+- Do not add Prisma; use raw SQL or lightweight query helpers.
+- Cache catalog payloads in IndexedDB for mobile weak-signal use.
+- Keep Google Sheets as optional import/admin workflow only.
 
 Expected future environment variables:
 
 ```text
-GOOGLE_SHEETS_SPREADSHEET_ID=
-GOOGLE_SERVICE_ACCOUNT_EMAIL=
-GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY=
+TURSO_DATABASE_URL=
+TURSO_AUTH_TOKEN=
+APP_ACCESS_TOKEN=
+CATALOG_FALLBACK_TO_SEED=true
 ```
 
 ## Required Pages
@@ -414,7 +431,7 @@ Factors:
 - Relationship data may be incomplete, conflicting, or uncertain, so the UI must show confidence clearly.
 - Some entities may appear both in `Producers` and `Distilleries`; the app should use a canonical entity model internally where practical.
 - Store Mode should initially support quick capture and evaluation without external inventory or price APIs.
-- Live Google Sheets integration requires credential setup before deployment.
+- Live Turso integration requires credential setup before deployment.
 
 ## Work On Later
 
