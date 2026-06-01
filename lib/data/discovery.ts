@@ -4,6 +4,7 @@ import {
   seedDistilleries,
   seedProducers,
 } from "@/lib/seed-data";
+import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
 import type { Bottle, BottleRelationship, BottleStyle, Confidence, Distillery, Producer } from "@/lib/types";
 
 export interface BottleRelationshipView extends BottleRelationship {
@@ -57,11 +58,23 @@ export function getDiscoverBottles(filters: DiscoverFilters = {}): DiscoverBottl
         .toLowerCase();
 
       const tags = bottle.flavorTags.join(" ").toLowerCase();
+      const mashBillText = [
+        getMashBillDisplay(bottle),
+        bottle.mashBillFamily,
+        bottle.mashBillType,
+        bottle.mashBillSource,
+        bottle.mashBillNotes,
+        getMashBillTags(bottle).join(" "),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
       const matchesSearch =
         !search ||
         bottle.name.toLowerCase().includes(search) ||
         bottle.brandFamily?.toLowerCase().includes(search) ||
         tags.includes(search) ||
+        mashBillText.includes(search) ||
         producerNames.includes(search);
 
       const matchesStyle = !filters.style || filters.style === "all" || bottle.style === filters.style;

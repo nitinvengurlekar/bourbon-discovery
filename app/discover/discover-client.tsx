@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Confidence } from "@/lib/types";
 import type { DiscoverBottle } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
+import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
 
 interface DiscoverClientProps {
   bottles: DiscoverBottle[];
@@ -33,6 +34,12 @@ export function DiscoverClient({ bottles, producers, styles }: DiscoverClientPro
         bottle.brandFamily,
         bottle.style,
         bottle.flavorTags.join(" "),
+        getMashBillDisplay(bottle),
+        bottle.mashBillFamily,
+        bottle.mashBillType,
+        bottle.mashBillSource,
+        bottle.mashBillNotes,
+        getMashBillTags(bottle).join(" "),
         relationshipText,
       ]
         .filter(Boolean)
