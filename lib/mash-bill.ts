@@ -1,4 +1,4 @@
-import type { Bottle, MashBillType } from "@/lib/types";
+import type { Bottle, MashBillType } from "./types";
 
 const unknownValues = new Set(["", "unknown", "not publicly disclosed"]);
 
@@ -62,4 +62,3 @@ export function getMashBillTags(bottle: Bottle): MashBillType[] {
 
   return [];
 }
-

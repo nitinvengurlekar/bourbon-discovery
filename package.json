@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test:recommendations": "node --no-warnings --experimental-strip-types --test tests/recommendation-scoring.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
