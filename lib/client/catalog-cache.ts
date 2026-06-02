@@ -24,10 +24,18 @@ export interface CatalogLoadResult {
 
 function openCatalogDb() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(dbName, 1);
+    const request = indexedDB.open(dbName, 2);
 
     request.onupgradeneeded = () => {
-      request.result.createObjectStore(storeName);
+      const db = request.result;
+
+      if (!db.objectStoreNames.contains(storeName)) {
+        db.createObjectStore(storeName);
+      }
+
+      if (!db.objectStoreNames.contains("personal")) {
+        db.createObjectStore("personal");
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

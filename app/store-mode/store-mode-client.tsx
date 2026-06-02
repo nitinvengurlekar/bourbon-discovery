@@ -1,0 +1,220 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type { DiscoverBottle } from "@/lib/data/discovery";
+import type { MyShelf, ShelfStatus } from "@/lib/types";
+import { loadPersonalWithCache } from "@/lib/client/personal-cache";
+import { formatLabel, formatPrice } from "@/lib/format";
+
+interface StoreModeClientProps {
+  bottles: DiscoverBottle[];
+}
+
+const statusLabels: Record<ShelfStatus, string> = {
+  tried: "Tried",
+  own: "Own",
+  want: "Want",
+  like: "Like",
+  dislike: "Dislike",
+  avoid: "Avoid",
+};
+
+const statusPriority: ShelfStatus[] = ["avoid", "want", "own", "like", "tried", "dislike"];
+
+function buildStatusMap(records: MyShelf[]) {
+  return records.reduce((statusMap, record) => {
+    const statuses = statusMap.get(record.bottleId) ?? new Set<ShelfStatus>();
+    statuses.add(record.status);
+    statusMap.set(record.bottleId, statuses);
+    return statusMap;
+  }, new Map<string, Set<ShelfStatus>>());
+}
+
+function statusScore(statuses: Set<ShelfStatus> | undefined) {
+  if (!statuses) {
+    return statusPriority.length;
+  }
+
+  const firstPriorityIndex = statusPriority.findIndex((status) => statuses.has(status));
+  return firstPriorityIndex === -1 ? statusPriority.length : firstPriorityIndex;
+}
+
+export function StoreModeClient({ bottles }: StoreModeClientProps) {
+  const [search, setSearch] = useState("");
+  const [shelfRecords, setShelfRecords] = useState<MyShelf[]>([]);
+  const [personalSource, setPersonalSource] = useState<"network" | "cache" | "none">("none");
+  const [personalError, setPersonalError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadPersonalWithCache()
+      .then(({ payload, source, needsAccess }) => {
+        if (cancelled) {
+          return;
+        }
+
+        if (payload && source !== "none") {
+          setShelfRecords(payload.shelfRecords);
+          setPersonalSource(source);
+          return;
+        }
+
+        setPersonalSource(source);
+        if (needsAccess) {
+          setPersonalError("Unlock catalog refresh on Discover to sync personal statuses.");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPersonalError("Personal statuses are unavailable right now.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const shelfStatusesByBottleId = useMemo(() => buildStatusMap(shelfRecords), [shelfRecords]);
+
+  const filteredBottles = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return bottles
+      .filter((bottle) => {
+        if (!normalizedSearch) {
+          return true;
+        }
+
+        const statuses = Array.from(shelfStatusesByBottleId.get(bottle.id) ?? [])
+          .map((status) => statusLabels[status])
+          .join(" ");
+        const searchableText = [
+          bottle.name,
+          bottle.brandFamily,
+          bottle.style,
+          bottle.flavorTags.join(" "),
+          statuses,
+          bottle.relationships.map((relationship) => relationship.entity?.name ?? "").join(" "),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        return searchableText.includes(normalizedSearch);
+      })
+      .sort((left, right) => {
+        const leftScore = statusScore(shelfStatusesByBottleId.get(left.id));
+        const rightScore = statusScore(shelfStatusesByBottleId.get(right.id));
+
+        if (leftScore !== rightScore) {
+          return leftScore - rightScore;
+        }
+
+        return left.name.localeCompare(right.name);
+      });
+  }, [bottles, search, shelfStatusesByBottleId]);
+
+  return (
+    <section className="space-y-5">
+      <div className="space-y-2">
+        <p className="text-sm font-medium uppercase text-copper">In Store</p>
+        <h1 className="text-3xl font-semibold text-charcoal">In Store</h1>
+        <p className="max-w-2xl text-charcoal/75">
+          Fast lookup for bottle decisions, with your Discover statuses carried over.
+        </p>
+      </div>
+
+      <div className="sticky top-0 z-10 border-b border-charcoal/10 bg-paper py-3">
+        <label className="space-y-1 text-sm">
+          <span className="font-medium text-charcoal">Bottle search</span>
+          <input
+            className="w-full rounded border border-charcoal/20 bg-white px-3 py-3 text-base outline-none transition focus:border-copper"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search bottle, producer, tag, status"
+            type="search"
+            value={search}
+          />
+        </label>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 text-sm text-charcoal/70">
+        <p>
+          Showing <span className="font-semibold text-charcoal">{filteredBottles.length}</span> bottles
+          {personalSource === "cache" ? <span className="ml-2 text-copper">personal cached</span> : null}
+        </p>
+        <Link className="font-medium text-copper hover:text-charcoal" href="/discover">
+          Edit statuses
+        </Link>
+      </div>
+
+      {personalError ? (
+        <p className="rounded border border-copper/20 bg-white px-4 py-3 text-sm font-medium text-copper">
+          {personalError}
+        </p>
+      ) : null}
+
+      <div className="grid gap-3">
+        {filteredBottles.map((bottle) => {
+          const statuses = Array.from(shelfStatusesByBottleId.get(bottle.id) ?? []);
+
+          return (
+            <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold leading-tight text-charcoal">
+                    <Link className="transition hover:text-copper" href={`/bottles/${bottle.id}`}>
+                      {bottle.name}
+                    </Link>
+                  </h2>
+                  <p className="mt-1 text-sm text-charcoal/65">{bottle.brandFamily ?? "Unknown brand family"}</p>
+                </div>
+                <span className="shrink-0 rounded bg-rye/25 px-2 py-1 text-xs font-medium text-charcoal">
+                  {formatLabel(bottle.style)}
+                </span>
+              </div>
+
+              <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                <div>
+                  <dt className="text-charcoal/55">Proof</dt>
+                  <dd className="font-semibold text-charcoal">{bottle.proof ?? "Unknown"}</dd>
+                </div>
+                <div>
+                  <dt className="text-charcoal/55">Price</dt>
+                  <dd className="font-semibold text-charcoal">{formatPrice(bottle.typicalPrice)}</dd>
+                </div>
+                <div>
+                  <dt className="text-charcoal/55">Age</dt>
+                  <dd className="font-semibold text-charcoal">{bottle.ageStatement ?? "NAS"}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {statuses.length ? (
+                  statuses.map((status) => (
+                    <span
+                      className={`rounded border px-2 py-1 text-xs font-semibold ${
+                        status === "avoid"
+                          ? "border-red-700/20 bg-red-50 text-red-800"
+                          : "border-copper/25 bg-copper/10 text-charcoal"
+                      }`}
+                      key={status}
+                    >
+                      {statusLabels[status]}
+                    </span>
+                  ))
+                ) : (
+                  <span className="rounded border border-charcoal/10 px-2 py-1 text-xs text-charcoal/55">
+                    No personal status
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

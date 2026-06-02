@@ -47,6 +47,16 @@ export interface Bottle {
 
 export type ShelfStatus = "tried" | "own" | "want" | "like" | "dislike" | "avoid";
 
+export interface PersonalBottleTag {
+  id: string;
+  bottleId: string;
+  tag: string;
+  source: "manual" | "import" | "system";
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface MyShelf {
   id: string;
   bottleId: string;
@@ -56,6 +66,8 @@ export interface MyShelf {
   openBottle?: boolean;
   favorite?: boolean;
   notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface TastingNote {

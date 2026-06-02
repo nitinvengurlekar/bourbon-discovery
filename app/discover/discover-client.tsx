@@ -2,11 +2,12 @@
 
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { Confidence } from "@/lib/types";
+import type { Confidence, MyShelf, ShelfStatus } from "@/lib/types";
 import type { DiscoverBottle, SeedSummary } from "@/lib/data/discovery";
 import { formatLabel, formatPrice } from "@/lib/format";
 import { getMashBillDisplay, getMashBillTags } from "@/lib/mash-bill";
 import { loadCatalogWithCache, unlockCatalogAccess } from "@/lib/client/catalog-cache";
+import { loadPersonalWithCache, setShelfStatusWithCache } from "@/lib/client/personal-cache";
 
 interface DiscoverClientProps {
   bottles: DiscoverBottle[];
@@ -16,6 +17,15 @@ interface DiscoverClientProps {
 }
 
 const confidenceOptions: Array<Confidence | "all"> = ["all", "High", "Medium", "Low", "Unknown"];
+
+const shelfStatusOptions: Array<{ status: ShelfStatus; label: string }> = [
+  { status: "tried", label: "Tried" },
+  { status: "own", label: "Own" },
+  { status: "want", label: "Want" },
+  { status: "like", label: "Like" },
+  { status: "dislike", label: "Dislike" },
+  { status: "avoid", label: "Avoid" },
+];
 
 export function DiscoverClient({
   bottles: initialBottles,
@@ -32,6 +42,10 @@ export function DiscoverClient({
   const [passcode, setPasscode] = useState("");
   const [accessStatus, setAccessStatus] = useState<"idle" | "checking" | "unlocked" | "error">("idle");
   const [accessError, setAccessError] = useState("");
+  const [shelfRecords, setShelfRecords] = useState<MyShelf[]>([]);
+  const [personalSource, setPersonalSource] = useState<"network" | "cache" | "none">("none");
+  const [personalError, setPersonalError] = useState("");
+  const [savingStatusKey, setSavingStatusKey] = useState("");
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState("all");
   const [producerId, setProducerId] = useState("all");
@@ -47,6 +61,22 @@ export function DiscoverClient({
     setProducers(payload.producers);
     setStyles(payload.styles);
     setSummary(payload.summary);
+  }, []);
+
+  const refreshPersonalState = useCallback(async () => {
+    const { payload, source, needsAccess: personalNeedsAccess } = await loadPersonalWithCache();
+
+    if (payload && source !== "none") {
+      setShelfRecords(payload.shelfRecords);
+      setPersonalSource(source);
+      setPersonalError("");
+      return;
+    }
+
+    setPersonalSource(source);
+    if (personalNeedsAccess) {
+      setPersonalError("Unlock catalog refresh to sync personal bottle statuses.");
+    }
   }, []);
 
   useEffect(() => {
@@ -72,6 +102,20 @@ export function DiscoverClient({
     };
   }, [applyCatalogPayload]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    refreshPersonalState().catch(() => {
+      if (!cancelled) {
+        setPersonalError("Personal bottle statuses are unavailable right now.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshPersonalState]);
+
   const handleUnlockCatalog = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -96,9 +140,37 @@ export function DiscoverClient({
       setNeedsAccess(Boolean(catalogNeedsAccess));
       setAccessStatus("unlocked");
       setPasscode("");
+      await refreshPersonalState();
     } catch {
       setAccessError("Passcode did not match");
       setAccessStatus("error");
+    }
+  };
+
+  const shelfStatusesByBottleId = useMemo(() => {
+    return shelfRecords.reduce((statusMap, record) => {
+      const statuses = statusMap.get(record.bottleId) ?? new Set<ShelfStatus>();
+      statuses.add(record.status);
+      statusMap.set(record.bottleId, statuses);
+      return statusMap;
+    }, new Map<string, Set<ShelfStatus>>());
+  }, [shelfRecords]);
+
+  const handleToggleShelfStatus = async (bottleId: string, status: ShelfStatus) => {
+    const statusKey = `${bottleId}-${status}`;
+    const selected = shelfStatusesByBottleId.get(bottleId)?.has(status) ?? false;
+
+    setSavingStatusKey(statusKey);
+    setPersonalError("");
+
+    try {
+      const payload = await setShelfStatusWithCache({ bottleId, status, selected: !selected });
+      setShelfRecords(payload.shelfRecords);
+      setPersonalSource("network");
+    } catch {
+      setPersonalError("Could not save that bottle status.");
+    } finally {
+      setSavingStatusKey("");
     }
   };
 
@@ -206,6 +278,7 @@ export function DiscoverClient({
           <span className="font-semibold text-charcoal">{summary.bottleCount}</span> bottles
           {catalogSource === "cache" ? <span className="ml-2 text-copper">cached</span> : null}
           {catalogSource === "network" ? <span className="ml-2 text-green-700">live</span> : null}
+          {personalSource === "cache" ? <span className="ml-2 text-copper">personal cached</span> : null}
         </p>
         <button
           className="rounded border border-charcoal/15 px-3 py-2 text-charcoal transition hover:border-copper"
@@ -252,6 +325,12 @@ export function DiscoverClient({
         </p>
       ) : null}
 
+      {personalError ? (
+        <p className="rounded border border-copper/20 bg-white px-4 py-3 text-sm font-medium text-copper">
+          {personalError}
+        </p>
+      ) : null}
+
       <section className="grid gap-4 md:grid-cols-2">
         {filteredBottles.map((bottle) => (
           <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
@@ -290,6 +369,33 @@ export function DiscoverClient({
                   {tag}
                 </span>
               ))}
+            </div>
+
+            <div className="mt-4 border-t border-charcoal/10 pt-4">
+              <p className="mb-2 text-xs font-semibold uppercase text-charcoal/60">My status</p>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {shelfStatusOptions.map((option) => {
+                  const selected = shelfStatusesByBottleId.get(bottle.id)?.has(option.status) ?? false;
+                  const statusKey = `${bottle.id}-${option.status}`;
+
+                  return (
+                    <button
+                      aria-pressed={selected}
+                      className={`min-h-9 rounded border px-2 text-xs font-semibold transition ${
+                        selected
+                          ? "border-copper bg-copper text-white"
+                          : "border-charcoal/15 bg-paper text-charcoal hover:border-copper"
+                      } disabled:cursor-wait disabled:opacity-60`}
+                      disabled={savingStatusKey === statusKey}
+                      key={option.status}
+                      onClick={() => void handleToggleShelfStatus(bottle.id, option.status)}
+                      type="button"
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-4 space-y-2 border-t border-charcoal/10 pt-4">
