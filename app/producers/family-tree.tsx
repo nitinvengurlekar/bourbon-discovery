@@ -23,6 +23,20 @@ const styleColors: Record<string, string> = {
   other: "#B7B0A8",
 };
 
+const treeWidth = 860;
+const producerX = 16;
+const producerWidth = 218;
+const producerHeight = 76;
+const styleX = 306;
+const styleWidth = 156;
+const styleHeight = 42;
+const bottleX = 540;
+const bottleWidth = 300;
+const bottleHeight = 40;
+const bottleRowHeight = 50;
+const groupGap = 22;
+const topPadding = 22;
+
 function groupByStyle(connections: EntityBottleConnection[]) {
   const groups = new Map<string, EntityBottleConnection[]>();
 
@@ -124,17 +138,17 @@ export function FamilyTree({ record }: FamilyTreeProps) {
   }
 
   const bottleRows = record.connections.length;
-  const height = Math.max(280, bottleRows * 58 + styleGroups.length * 28 + 44);
+  const height = Math.max(230, bottleRows * bottleRowHeight + styleGroups.length * groupGap + 36);
   const producerNode: TreeNode = {
     id: record.id,
     label: record.name,
-    x: 20,
-    y: height / 2 - 45,
-    width: 260,
-    height: 90,
+    x: producerX,
+    y: height / 2 - producerHeight / 2,
+    width: producerWidth,
+    height: producerHeight,
   };
 
-  let nextBottleY = 28;
+  let nextBottleY = topPadding;
   const styleNodes: Array<{ node: TreeNode; color: string; connections: EntityBottleConnection[] }> = [];
   const bottleNodes: Array<{ node: TreeNode; color: string; connection: EntityBottleConnection }> = [];
 
@@ -145,33 +159,33 @@ export function FamilyTree({ record }: FamilyTreeProps) {
         node: {
           id: connection.bottle.id,
           label: connection.bottle.name,
-          x: 710,
+          x: bottleX,
           y: nextBottleY,
-          width: 250,
-          height: 44,
+          width: bottleWidth,
+          height: bottleHeight,
         },
         color: styleColors[style] ?? styleColors.other,
         connection,
       });
-      nextBottleY += 58;
+      nextBottleY += bottleRowHeight;
     });
 
-    const groupEndY = nextBottleY - 58;
+    const groupEndY = nextBottleY - bottleRowHeight;
     styleNodes.push({
       node: {
         id: style,
         label: formatLabel(style),
-        x: 390,
-        y: (groupStartY + groupEndY) / 2 - 24,
-        width: 190,
-        height: 48,
+        x: styleX,
+        y: (groupStartY + groupEndY) / 2 - styleHeight / 2,
+        width: styleWidth,
+        height: styleHeight,
       },
       color: styleColors[style] ?? styleColors.other,
       connections,
     });
 
     if (groupIndex < styleGroups.length - 1) {
-      nextBottleY += 30;
+      nextBottleY += groupGap;
     }
   });
 
@@ -182,8 +196,8 @@ export function FamilyTree({ record }: FamilyTreeProps) {
         <p className="text-xs text-charcoal/55">Producer to style to bottle</p>
       </div>
       <div className="mt-3 overflow-x-auto rounded border border-charcoal/10 bg-paper">
-        <svg aria-label={`${record.name} family tree`} className="min-w-[1000px]" height={height} role="img" viewBox={`0 0 1000 ${height}`} width="100%">
-          <rect className="fill-white" height={height} width="1000" />
+        <svg aria-label={`${record.name} family tree`} className="min-w-[860px]" height={height} role="img" viewBox={`0 0 ${treeWidth} ${height}`} width="100%">
+          <rect className="fill-white" height={height} width={treeWidth} />
 
           {styleNodes.map(({ node, color }) => (
             <path
@@ -193,7 +207,7 @@ export function FamilyTree({ record }: FamilyTreeProps) {
               opacity="0.7"
               stroke={color}
               strokeLinecap="round"
-              strokeWidth="18"
+              strokeWidth="14"
             />
           ))}
 
@@ -211,22 +225,22 @@ export function FamilyTree({ record }: FamilyTreeProps) {
                 opacity="0.75"
                 stroke={color}
                 strokeLinecap="round"
-                strokeWidth="10"
+                strokeWidth="8"
               />
             );
           })}
 
           <rect fill="#25211D" height={producerNode.height} rx="4" width={producerNode.width} x={producerNode.x} y={producerNode.y} />
-          <NodeLabel fill="#FFFFFF" fontSize={14} maxLength={24} maxLines={2} node={producerNode} yOffset={28} />
-          <text fill="#D8D1C7" fontSize="12" x={producerNode.x + 10} y={producerNode.y + producerNode.height - 18}>
+          <NodeLabel fill="#FFFFFF" fontSize={13} lineHeight={14} maxLength={22} maxLines={2} node={producerNode} yOffset={24} />
+          <text fill="#D8D1C7" fontSize="11" x={producerNode.x + 10} y={producerNode.y + producerNode.height - 16}>
             {record.connections.length} connected bottles
           </text>
 
           {styleNodes.map(({ node, color, connections }) => (
             <g key={node.id}>
               <rect fill={color} height={node.height} opacity="0.95" rx="4" width={node.width} x={node.x} y={node.y} />
-              <NodeLabel align="middle" fontSize={13} maxLength={20} maxLines={1} node={node} yOffset={19} />
-              <text fill="#5F554C" fontSize="11" textAnchor="middle" x={node.x + node.width / 2} y={node.y + 37}>
+              <NodeLabel align="middle" fontSize={12} maxLength={18} maxLines={1} node={node} yOffset={16} />
+              <text fill="#5F554C" fontSize="10" textAnchor="middle" x={node.x + node.width / 2} y={node.y + 31}>
                 {connections.length} bottle{connections.length === 1 ? "" : "s"}
               </text>
             </g>
@@ -236,8 +250,8 @@ export function FamilyTree({ record }: FamilyTreeProps) {
             <a href={`/bottles/${connection.bottle.id}`} key={node.id}>
               <g>
                 <rect fill="#FAF7F1" height={node.height} rx="4" stroke={color} strokeWidth="2" width={node.width} x={node.x} y={node.y} />
-                <NodeLabel fontSize={12} maxLength={25} maxLines={2} node={node} yOffset={18} />
-                <text fill="#7D756C" fontSize="11" x={node.x + node.width - 10} y={node.y + 26} textAnchor="end">
+                <NodeLabel fontSize={11} lineHeight={12} maxLength={28} maxLines={2} node={node} yOffset={15} />
+                <text fill="#7D756C" fontSize="10" x={node.x + node.width - 10} y={node.y + 23} textAnchor="end">
                   {connection.relationship.confidence}
                 </text>
               </g>
