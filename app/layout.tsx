@@ -1,10 +1,34 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { PwaRegister } from "./pwa-register";
 
 export const metadata: Metadata = {
   title: "Bourbon Discovery",
   description: "A personal bourbon and rye discovery app.",
+  applicationName: "Bourbon Discovery",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Bourbon",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#FAF7F1",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 const navItems = [
@@ -22,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <PwaRegister />
         <div className="min-h-screen">
           <header className="sticky top-0 z-30 border-b border-charcoal/10 bg-paper/95 backdrop-blur">
             <nav className="mx-auto flex max-w-6xl flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-4">

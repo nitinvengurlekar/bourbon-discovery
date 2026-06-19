@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { DiscoverBottle } from "@/lib/data/discovery";
 import type { MyShelf, PersonalBottleTag, ShelfStatus } from "@/lib/types";
-import { loadPersonalWithCache } from "@/lib/client/personal-cache";
+import { loadPersonalWithCache, setShelfStatusWithCache } from "@/lib/client/personal-cache";
 import { formatLabel, formatPrice } from "@/lib/format";
 
 interface StoreModeClientProps {
@@ -21,6 +21,15 @@ const statusLabels: Record<ShelfStatus, string> = {
 };
 
 const statusPriority: ShelfStatus[] = ["avoid", "want", "own", "like", "tried", "dislike"];
+
+const statusActionOptions: Array<{ status: ShelfStatus; label: string }> = [
+  { status: "want", label: "Want" },
+  { status: "avoid", label: "Avoid" },
+  { status: "tried", label: "Tried" },
+  { status: "own", label: "Own" },
+  { status: "like", label: "Like" },
+  { status: "dislike", label: "Dislike" },
+];
 
 function buildStatusMap(records: MyShelf[]) {
   return records.reduce((statusMap, record) => {
@@ -46,6 +55,7 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
   const [personalTags, setPersonalTags] = useState<PersonalBottleTag[]>([]);
   const [personalSource, setPersonalSource] = useState<"network" | "cache" | "none">("none");
   const [personalError, setPersonalError] = useState("");
+  const [savingStatusKey, setSavingStatusKey] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +144,25 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
   const hasPersonalData = shelfRecords.length > 0 || personalTags.length > 0;
   const hasSyncedPersonalData = personalSource !== "none";
 
+  const handleToggleShelfStatus = async (bottleId: string, status: ShelfStatus) => {
+    const statusKey = `${bottleId}-${status}`;
+    const selected = shelfStatusesByBottleId.get(bottleId)?.has(status) ?? false;
+
+    setSavingStatusKey(statusKey);
+    setPersonalError("");
+
+    try {
+      const payload = await setShelfStatusWithCache({ bottleId, status, selected: !selected });
+      setShelfRecords(payload.shelfRecords);
+      setPersonalTags(payload.tags);
+      setPersonalSource("network");
+    } catch {
+      setPersonalError("Could not save that bottle status. Unlock catalog refresh on this device, then try again.");
+    } finally {
+      setSavingStatusKey("");
+    }
+  };
+
   return (
     <section className="space-y-5">
       <div className="space-y-2">
@@ -186,7 +215,10 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
           const statuses = Array.from(shelfStatusesByBottleId.get(bottle.id) ?? []);
 
           return (
-            <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
+            <article
+              className="min-w-0 max-w-full overflow-hidden rounded border border-charcoal/10 bg-white p-4 shadow-sm"
+              key={bottle.id}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="break-words text-lg font-semibold leading-tight text-charcoal">
@@ -240,6 +272,33 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
                     {tag}
                   </span>
                 ))}
+              </div>
+
+              <div className="mt-4 border-t border-charcoal/10 pt-3">
+                <p className="mb-2 text-xs font-semibold uppercase text-charcoal/60">Set status</p>
+                <div className="-mx-1 flex min-w-0 max-w-full gap-2 overflow-x-auto px-1 pb-1">
+                  {statusActionOptions.map((option) => {
+                    const selected = shelfStatusesByBottleId.get(bottle.id)?.has(option.status) ?? false;
+                    const statusKey = `${bottle.id}-${option.status}`;
+
+                    return (
+                      <button
+                        aria-pressed={selected}
+                        className={`min-h-10 min-w-20 whitespace-nowrap rounded border px-2 text-xs font-semibold transition ${
+                          selected
+                            ? "border-copper bg-copper text-white"
+                            : "border-charcoal/15 bg-paper text-charcoal hover:border-copper"
+                        } disabled:cursor-wait disabled:opacity-60`}
+                        disabled={savingStatusKey === statusKey}
+                        key={option.status}
+                        onClick={() => void handleToggleShelfStatus(bottle.id, option.status)}
+                        type="button"
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </article>
           );

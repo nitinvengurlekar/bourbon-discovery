@@ -61,6 +61,24 @@ npm run dev:3010
 
 6. Open `http://127.0.0.1:3010`.
 
+## Phone Testing And Install
+
+For local phone testing on the same Wi-Fi network, start the app on all network interfaces:
+
+```bash
+npm run dev -- --hostname 0.0.0.0 --port 3010
+```
+
+Then open the Mac's local network URL from the phone, for example:
+
+```text
+http://192.168.68.117:3010
+```
+
+Use Discover on the phone to enter the `APP_ACCESS_TOKEN` passcode once. The phone has its own browser cookie and IndexedDB cache, so it must unlock separately from the Mac.
+
+The app includes PWA metadata, a manifest, and a service worker for an app-like install on Android. Chrome requires a secure context for full install behavior, so local `http://192.168...` testing is mainly for layout and workflow. After deploying to HTTPS, such as Vercel, open the deployed URL in Chrome on the Samsung phone and use **Add to Home screen** or **Install app**.
+
 ## Current Routes
 
 - `/` - Home

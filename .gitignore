@@ -23,6 +23,8 @@ pnpm-debug.log*
 Thumbs.db
 .idea/
 .vscode/
+*.swp
+*.swo
 
 # Test and cache output
 coverage/

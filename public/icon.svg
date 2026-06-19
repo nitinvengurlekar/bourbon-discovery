@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bourbon Discovery">
+  <rect width="512" height="512" rx="108" fill="#25211D"/>
+  <path fill="#B86B3E" d="M164 120h184l-20 54v198c0 18-14 32-32 32h-80c-18 0-32-14-32-32V174l-20-54Z"/>
+  <path fill="#FAF7F1" d="M199 191h114v156H199z"/>
+  <path fill="#D7A64A" d="M212 214h88v26h-88zM212 263h88v18h-88zM212 299h88v18h-88z"/>
+  <path fill="#FAF7F1" d="M205 98h102v36H205z"/>
+  <path fill="#B86B3E" d="M220 72h72v38h-72z"/>
+</svg>

@@ -461,6 +461,7 @@ Factors:
 ## Work On Later
 
 - Add a refresh button to update the app with latest bourbon releases and pricing. This should remain future scope because it requires current external data sources and should not become a price tracking API integration unless explicitly approved.
+- Add a dark mode toggle for Mac and Samsung phone use. Store the preference locally, apply it across navigation, cards, inputs, and mobile layouts, and smoke test both light and dark themes before enabling it by default.
 
 ## First Small Coding Task Recommendation
 
