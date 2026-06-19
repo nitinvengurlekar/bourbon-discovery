@@ -8,6 +8,7 @@
     "build": "next build",
     "db:migrate": "node --no-warnings --experimental-strip-types scripts/db/migrate.ts",
     "db:seed-catalog": "node --no-warnings --experimental-strip-types scripts/db/seed-catalog.ts",
+    "db:seed-release-watchlist": "node --no-warnings --experimental-strip-types scripts/db/seed-release-watchlist.ts",
     "start": "next start",
     "lint": "eslint .",
     "test:recommendations": "node --no-warnings --experimental-strip-types --test tests/recommendation-scoring.test.mjs",

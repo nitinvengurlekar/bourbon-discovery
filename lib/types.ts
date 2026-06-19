@@ -135,3 +135,27 @@ export interface StoreFind {
   decision?: StoreDecision;
   notes?: string;
 }
+
+export type ReleaseWatchlistPriority = "high" | "medium" | "low";
+
+export type ReleaseWatchlistStatus = "expected" | "announced" | "released" | "research";
+
+export interface ReleaseWatchlistItem {
+  id: string;
+  name: string;
+  brandFamily?: string;
+  style?: BottleStyle;
+  producerId?: string;
+  relatedBottleId?: string;
+  releaseYear: number;
+  expectedReleaseMonth?: string;
+  proof?: number;
+  ageStatement?: string;
+  msrp?: number;
+  priority: ReleaseWatchlistPriority;
+  status: ReleaseWatchlistStatus;
+  sourceName: string;
+  sourceUrl: string;
+  sourceNotes?: string;
+  reason?: string;
+}

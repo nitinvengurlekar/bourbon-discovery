@@ -50,6 +50,7 @@ CATALOG_FALLBACK_TO_SEED=true
 ```bash
 npm run db:migrate
 npm run db:seed-catalog
+npm run db:seed-release-watchlist
 ```
 
 5. Start the development server:
@@ -66,6 +67,12 @@ npm run dev:3010
 - `/discover` - Discover
 - `/shelf` - My Shelf
 - `/store-mode` - In Store
+
+## Release Watchlist
+
+The main bottle catalog intentionally stays curated and high-level. Limited and upcoming releases belong in the separate `release_watchlist` table so they can support shopping and discovery without turning Discover into a complete market database.
+
+The starter watchlist is seeded from a curated pass over the Breaking Bourbon release calendar and focuses on releases tied to current catalog families such as Jim Beam, Heaven Hill, Buffalo Trace, Brown-Forman, Maker's Mark, Wild Turkey, New Riff, and Bardstown Bourbon Company.
 - `/producers` - Distilleries / Producers
 
 ## Data Foundation

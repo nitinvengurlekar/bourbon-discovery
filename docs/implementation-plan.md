@@ -81,6 +81,7 @@ Core runtime tables:
 - `producers`
 - `distilleries`
 - `bottle_relationships`
+- `release_watchlist`
 - `personal_bottle_tags`
 - `my_shelf`
 - `tasting_notes`
@@ -141,6 +142,30 @@ Stores relationship data between bottles and entities. This is the most importan
 | `confidence` | High, Medium, Low, or Unknown |
 | `sourceNotes` | Short note explaining the evidence or uncertainty |
 | `lastVerified` | Date this relationship was last checked |
+
+### ReleaseWatchlist
+
+Stores curated limited or upcoming releases separately from the main bottle catalog. This prevents Discovery from becoming a complete market database while still letting the app track releases that matter for producer, brand-family, mash-bill, and shopping context.
+
+| Column | Purpose |
+| --- | --- |
+| `id` | Stable release identifier |
+| `name` | Release name |
+| `brand_family` | Related brand family |
+| `style` | Bourbon, rye, wheated bourbon, etc. |
+| `producer_id` | Related producer when already modeled |
+| `related_bottle_id` | Existing catalog bottle family anchor when available |
+| `release_year` | Release year |
+| `expected_release_month` | Expected month when known |
+| `proof` | Release proof when known |
+| `age_statement` | Age statement when known |
+| `msrp` | MSRP when known |
+| `priority` | High, medium, or low watch priority |
+| `status` | Expected, announced, released, or research |
+| `source_name` | Source label |
+| `source_url` | Source URL |
+| `source_notes` | Short source context |
+| `reason` | Why this release belongs on the curated watchlist |
 
 ### Producers
 
