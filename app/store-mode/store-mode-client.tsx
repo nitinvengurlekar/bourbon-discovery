@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { DiscoverBottle } from "@/lib/data/discovery";
-import type { MyShelf, ShelfStatus } from "@/lib/types";
+import type { MyShelf, PersonalBottleTag, ShelfStatus } from "@/lib/types";
 import { loadPersonalWithCache } from "@/lib/client/personal-cache";
 import { formatLabel, formatPrice } from "@/lib/format";
 
@@ -43,6 +43,7 @@ function statusScore(statuses: Set<ShelfStatus> | undefined) {
 export function StoreModeClient({ bottles }: StoreModeClientProps) {
   const [search, setSearch] = useState("");
   const [shelfRecords, setShelfRecords] = useState<MyShelf[]>([]);
+  const [personalTags, setPersonalTags] = useState<PersonalBottleTag[]>([]);
   const [personalSource, setPersonalSource] = useState<"network" | "cache" | "none">("none");
   const [personalError, setPersonalError] = useState("");
 
@@ -57,6 +58,7 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
 
         if (payload && source !== "none") {
           setShelfRecords(payload.shelfRecords);
+          setPersonalTags(payload.tags);
           setPersonalSource(source);
           return;
         }
@@ -79,6 +81,15 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
 
   const shelfStatusesByBottleId = useMemo(() => buildStatusMap(shelfRecords), [shelfRecords]);
 
+  const personalTagsByBottleId = useMemo(() => {
+    return personalTags.reduce((tagMap, record) => {
+      const tags = tagMap.get(record.bottleId) ?? [];
+      tags.push(record.tag);
+      tagMap.set(record.bottleId, tags);
+      return tagMap;
+    }, new Map<string, string[]>());
+  }, [personalTags]);
+
   const filteredBottles = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
@@ -89,14 +100,16 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
         }
 
         const statuses = Array.from(shelfStatusesByBottleId.get(bottle.id) ?? [])
-          .map((status) => statusLabels[status])
+          .flatMap((status) => [status, statusLabels[status]])
           .join(" ");
+        const personalTagText = (personalTagsByBottleId.get(bottle.id) ?? []).join(" ");
         const searchableText = [
           bottle.name,
           bottle.brandFamily,
           bottle.style,
           bottle.flavorTags.join(" "),
           statuses,
+          personalTagText,
           bottle.relationships.map((relationship) => relationship.entity?.name ?? "").join(" "),
         ]
           .filter(Boolean)
@@ -115,7 +128,11 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
 
         return left.name.localeCompare(right.name);
       });
-  }, [bottles, search, shelfStatusesByBottleId]);
+  }, [bottles, personalTagsByBottleId, search, shelfStatusesByBottleId]);
+
+  const isStatusSearch = Object.keys(statusLabels).includes(search.trim().toLowerCase());
+  const hasPersonalData = shelfRecords.length > 0 || personalTags.length > 0;
+  const hasSyncedPersonalData = personalSource !== "none";
 
   return (
     <section className="space-y-5">
@@ -153,6 +170,14 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
       {personalError ? (
         <p className="rounded border border-copper/20 bg-white px-4 py-3 text-sm font-medium text-copper">
           {personalError}
+        </p>
+      ) : null}
+
+      {isStatusSearch && !hasPersonalData ? (
+        <p className="rounded border border-copper/20 bg-white px-4 py-3 text-sm text-charcoal/75">
+          {hasSyncedPersonalData
+            ? "No personal statuses are saved yet for this device. Add Want, Tried, Own, or Avoid from Discover."
+            : "Status searches use your personal bottle data. Open Discover and unlock catalog refresh on this device to sync statuses like Want, Tried, Own, and Avoid."}
         </p>
       ) : null}
 
@@ -210,11 +235,22 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
                     No personal status
                   </span>
                 )}
+                {(personalTagsByBottleId.get(bottle.id) ?? []).map((tag) => (
+                  <span className="rounded border border-charcoal/10 px-2 py-1 text-xs text-charcoal/65" key={tag}>
+                    {tag}
+                  </span>
+                ))}
               </div>
             </article>
           );
         })}
       </div>
+
+      {!filteredBottles.length ? (
+        <p className="rounded border border-charcoal/10 bg-white px-4 py-5 text-sm text-charcoal/70">
+          No bottles match this search.
+        </p>
+      ) : null}
     </section>
   );
 }

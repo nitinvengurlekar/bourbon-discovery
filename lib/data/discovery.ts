@@ -165,6 +165,7 @@ export async function getEntityExplorerRecords(): Promise<EntityExplorerRecord[]
 
 export async function getDiscoverStyles(): Promise<string[]> {
   const bottles = await getCatalogBottles();
+  const styleOrder: BottleStyle[] = ["bourbon", "wheated_bourbon", "rye", "finished_bourbon", "finished_rye", "other"];
 
   return Array.from(
     new Set(
@@ -172,7 +173,24 @@ export async function getDiscoverStyles(): Promise<string[]> {
         .map((bottle) => bottle.style)
         .filter((style): style is BottleStyle => Boolean(style)),
     ),
-  ).sort();
+  ).sort((left, right) => {
+    const leftIndex = styleOrder.indexOf(left);
+    const rightIndex = styleOrder.indexOf(right);
+
+    if (leftIndex === -1 && rightIndex === -1) {
+      return left.localeCompare(right);
+    }
+
+    if (leftIndex === -1) {
+      return 1;
+    }
+
+    if (rightIndex === -1) {
+      return -1;
+    }
+
+    return leftIndex - rightIndex;
+  });
 }
 
 export async function getSeedSummary(): Promise<SeedSummary> {
@@ -202,4 +220,3 @@ export async function getCatalogPayload() {
     cachedAt: new Date().toISOString(),
   };
 }
-
