@@ -127,7 +127,7 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
         </p>
       </div>
 
-      <div className="sticky top-0 z-10 border-b border-charcoal/10 bg-paper py-3">
+      <div className="sticky top-[102px] z-10 border-b border-charcoal/10 bg-paper py-3 sm:top-[73px]">
         <label className="space-y-1 text-sm">
           <span className="font-medium text-charcoal">Bottle search</span>
           <input
@@ -140,7 +140,7 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
         </label>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-sm text-charcoal/70">
+      <div className="flex flex-col items-start gap-2 text-sm text-charcoal/70 sm:flex-row sm:items-center sm:justify-between">
         <p>
           Showing <span className="font-semibold text-charcoal">{filteredBottles.length}</span> bottles
           {personalSource === "cache" ? <span className="ml-2 text-copper">personal cached</span> : null}
@@ -163,8 +163,8 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
           return (
             <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold leading-tight text-charcoal">
+                <div className="min-w-0">
+                  <h2 className="break-words text-lg font-semibold leading-tight text-charcoal">
                     <Link className="transition hover:text-copper" href={`/bottles/${bottle.id}`}>
                       {bottle.name}
                     </Link>

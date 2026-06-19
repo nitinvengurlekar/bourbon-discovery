@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { EntityExplorerRecord, EntityBottleConnection } from "@/lib/data/discovery";
 import { formatLabel } from "@/lib/format";
 
@@ -195,8 +196,58 @@ export function FamilyTree({ record }: FamilyTreeProps) {
         <p className="text-sm font-semibold text-charcoal">Family Tree</p>
         <p className="text-xs text-charcoal/55">Producer to style to bottle</p>
       </div>
-      <div className="mt-3 overflow-x-auto rounded border border-charcoal/10 bg-paper">
-        <svg aria-label={`${record.name} family tree`} className="min-w-[860px]" height={height} role="img" viewBox={`0 0 ${treeWidth} ${height}`} width="100%">
+      <div className="mt-3 grid gap-3 md:hidden">
+        <div className="rounded border border-charcoal/10 bg-charcoal p-3 text-paper">
+          <p className="break-words text-base font-semibold leading-tight">{record.name}</p>
+          <p className="mt-1 text-sm text-paper/70">
+            {record.connections.length} connected bottle{record.connections.length === 1 ? "" : "s"}
+          </p>
+        </div>
+        {styleGroups.map(([style, connections]) => {
+          const color = styleColors[style] ?? styleColors.other;
+
+          return (
+            <div className="rounded border border-charcoal/10 bg-paper p-3" key={style}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                  <p className="break-words text-sm font-semibold text-charcoal">{formatLabel(style)}</p>
+                </div>
+                <span className="shrink-0 text-xs text-charcoal/55">
+                  {connections.length} bottle{connections.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2">
+                {connections.map((connection) => (
+                  <Link
+                    className="rounded border border-charcoal/10 bg-white p-3 transition hover:border-copper"
+                    href={`/bottles/${connection.bottle.id}`}
+                    key={connection.relationship.id}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 break-words text-sm font-semibold leading-tight text-charcoal">
+                        {connection.bottle.name}
+                      </p>
+                      <span className="shrink-0 rounded bg-paper px-2 py-1 text-xs text-charcoal/65">
+                        {connection.relationship.confidence}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 hidden overflow-x-auto rounded border border-charcoal/10 bg-paper md:block">
+        <svg
+          aria-label={`${record.name} family tree`}
+          className="min-w-[860px]"
+          height={height}
+          role="img"
+          viewBox={`0 0 ${treeWidth} ${height}`}
+          width="100%"
+        >
           <rect className="fill-white" height={height} width={treeWidth} />
 
           {styleNodes.map(({ node, color }) => (

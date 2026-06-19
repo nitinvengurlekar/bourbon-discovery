@@ -272,7 +272,7 @@ export function DiscoverClient({
         </label>
       </section>
 
-      <div className="flex items-center justify-between gap-3 text-sm text-charcoal/70">
+      <div className="flex flex-col items-stretch gap-3 text-sm text-charcoal/70 sm:flex-row sm:items-center sm:justify-between">
         <p>
           Showing <span className="font-semibold text-charcoal">{filteredBottles.length}</span> of{" "}
           <span className="font-semibold text-charcoal">{summary.bottleCount}</span> bottles
@@ -281,7 +281,7 @@ export function DiscoverClient({
           {personalSource === "cache" ? <span className="ml-2 text-copper">personal cached</span> : null}
         </p>
         <button
-          className="rounded border border-charcoal/15 px-3 py-2 text-charcoal transition hover:border-copper"
+          className="rounded border border-charcoal/15 px-3 py-2 text-charcoal transition hover:border-copper sm:self-auto"
           onClick={() => {
             setSearch("");
             setStyle("all");
@@ -331,19 +331,19 @@ export function DiscoverClient({
         </p>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className="grid gap-4 lg:grid-cols-2">
         {filteredBottles.map((bottle) => (
-          <article className="rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-semibold text-charcoal">
+          <article className="min-w-0 max-w-full rounded border border-charcoal/10 bg-white p-4 shadow-sm" key={bottle.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="break-words text-lg font-semibold leading-tight text-charcoal sm:text-xl">
                   <Link className="transition hover:text-copper" href={`/bottles/${bottle.id}`}>
                     {bottle.name}
                   </Link>
                 </h2>
                 <p className="text-sm text-charcoal/65">{bottle.brandFamily ?? "Unknown brand family"}</p>
               </div>
-              <span className="rounded bg-rye/25 px-2 py-1 text-sm font-medium text-charcoal">
+              <span className="shrink-0 rounded bg-rye/25 px-2 py-1 text-xs font-medium text-charcoal sm:text-sm">
                 {formatLabel(bottle.style)}
               </span>
             </div>
@@ -373,7 +373,7 @@ export function DiscoverClient({
 
             <div className="mt-4 border-t border-charcoal/10 pt-4">
               <p className="mb-2 text-xs font-semibold uppercase text-charcoal/60">My status</p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="-mx-1 flex min-w-0 max-w-full gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
                 {shelfStatusOptions.map((option) => {
                   const selected = shelfStatusesByBottleId.get(bottle.id)?.has(option.status) ?? false;
                   const statusKey = `${bottle.id}-${option.status}`;
@@ -381,7 +381,7 @@ export function DiscoverClient({
                   return (
                     <button
                       aria-pressed={selected}
-                      className={`min-h-9 rounded border px-2 text-xs font-semibold transition ${
+                      className={`min-h-10 min-w-20 whitespace-nowrap rounded border px-2 text-xs font-semibold transition sm:min-w-0 ${
                         selected
                           ? "border-copper bg-copper text-white"
                           : "border-charcoal/15 bg-paper text-charcoal hover:border-copper"
