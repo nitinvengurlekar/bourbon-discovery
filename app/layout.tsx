@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { MobileNav } from "./mobile-nav";
 import { PwaRegister } from "./pwa-register";
 
 export const metadata: Metadata = {
@@ -53,7 +54,7 @@ export default function RootLayout({
               <Link className="text-lg font-semibold tracking-normal text-charcoal sm:text-xl" href="/">
                 Bourbon Discovery
               </Link>
-              <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 text-sm text-charcoal/75 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              <div className="hidden gap-2 text-sm text-charcoal/75 sm:flex sm:flex-wrap">
                 {navItems.map((item) => (
                   <Link
                     aria-label={item.label}
@@ -72,7 +73,8 @@ export default function RootLayout({
               </div>
             </nav>
           </header>
-          <main className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-8">{children}</main>
+          <main className="mx-auto max-w-6xl px-3 pb-28 pt-6 sm:px-4 sm:py-8">{children}</main>
+          <MobileNav />
         </div>
       </body>
     </html>

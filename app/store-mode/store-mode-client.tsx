@@ -173,7 +173,7 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
         </p>
       </div>
 
-      <div className="sticky top-[102px] z-10 border-b border-charcoal/10 bg-paper py-3 sm:top-[73px]">
+      <div className="sticky top-[57px] z-10 border-b border-charcoal/10 bg-paper py-3 sm:top-[73px]">
         <label className="space-y-1 text-sm">
           <span className="font-medium text-charcoal">Bottle search</span>
           <input
