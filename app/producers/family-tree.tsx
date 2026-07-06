@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import type { EntityExplorerRecord, EntityBottleConnection } from "@/lib/data/discovery";
 import { formatLabel } from "@/lib/format";
 
@@ -132,6 +135,7 @@ function NodeLabel({
 }
 
 export function FamilyTree({ record }: FamilyTreeProps) {
+  const [showMobileTree, setShowMobileTree] = useState(false);
   const styleGroups = groupByStyle(record.connections);
 
   if (!styleGroups.length) {
@@ -193,8 +197,18 @@ export function FamilyTree({ record }: FamilyTreeProps) {
   return (
     <section className="mt-4 border-t border-charcoal/10 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-charcoal">Family Tree</p>
-        <p className="text-xs text-charcoal/55">Producer to style to bottle</p>
+        <div>
+          <p className="text-sm font-semibold text-charcoal">Family Tree</p>
+          <p className="text-xs text-charcoal/55">Producer to style to bottle</p>
+        </div>
+        <button
+          aria-expanded={showMobileTree}
+          className="rounded border border-charcoal/15 bg-paper px-3 py-2 text-xs font-semibold text-charcoal transition hover:border-copper md:hidden"
+          onClick={() => setShowMobileTree((current) => !current)}
+          type="button"
+        >
+          {showMobileTree ? "Hide tree" : "View tree"}
+        </button>
       </div>
       <div className="mt-3 grid gap-3 md:hidden">
         <div className="rounded border border-charcoal/10 bg-charcoal p-3 text-paper">
@@ -239,7 +253,11 @@ export function FamilyTree({ record }: FamilyTreeProps) {
           );
         })}
       </div>
-      <div className="mt-3 hidden overflow-x-auto rounded border border-charcoal/10 bg-paper md:block">
+      <div
+        className={`mt-3 overflow-x-auto rounded border border-charcoal/10 bg-paper ${
+          showMobileTree ? "block" : "hidden"
+        } md:block`}
+      >
         <svg
           aria-label={`${record.name} family tree`}
           className="min-w-[860px]"

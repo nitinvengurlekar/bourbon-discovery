@@ -22,10 +22,13 @@ const statusLabels: Record<ShelfStatus, string> = {
 
 const statusPriority: ShelfStatus[] = ["avoid", "want", "own", "like", "tried", "dislike"];
 
-const statusActionOptions: Array<{ status: ShelfStatus; label: string }> = [
+const primaryStatusActions: Array<{ status: ShelfStatus; label: string }> = [
   { status: "want", label: "Want" },
   { status: "avoid", label: "Avoid" },
   { status: "tried", label: "Tried" },
+];
+
+const secondaryStatusActions: Array<{ status: ShelfStatus; label: string }> = [
   { status: "own", label: "Own" },
   { status: "like", label: "Like" },
   { status: "dislike", label: "Dislike" },
@@ -275,16 +278,16 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
               </div>
 
               <div className="mt-4 border-t border-charcoal/10 pt-3">
-                <p className="mb-2 text-xs font-semibold uppercase text-charcoal/60">Set status</p>
-                <div className="-mx-1 flex min-w-0 max-w-full gap-2 overflow-x-auto px-1 pb-1">
-                  {statusActionOptions.map((option) => {
+                <p className="mb-2 text-xs font-semibold uppercase text-charcoal/60">Quick decision</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {primaryStatusActions.map((option) => {
                     const selected = shelfStatusesByBottleId.get(bottle.id)?.has(option.status) ?? false;
                     const statusKey = `${bottle.id}-${option.status}`;
 
                     return (
                       <button
                         aria-pressed={selected}
-                        className={`min-h-10 min-w-20 whitespace-nowrap rounded border px-2 text-xs font-semibold transition ${
+                        className={`min-h-11 rounded border px-2 text-xs font-semibold transition ${
                           selected
                             ? "border-copper bg-copper text-white"
                             : "border-charcoal/15 bg-paper text-charcoal hover:border-copper"
@@ -299,6 +302,34 @@ export function StoreModeClient({ bottles }: StoreModeClientProps) {
                     );
                   })}
                 </div>
+                <details className="mt-2 rounded border border-charcoal/10 bg-paper/60">
+                  <summary className="cursor-pointer list-none px-3 py-2 text-xs font-semibold text-charcoal/65">
+                    More statuses
+                  </summary>
+                  <div className="grid grid-cols-3 gap-2 border-t border-charcoal/10 p-2">
+                    {secondaryStatusActions.map((option) => {
+                      const selected = shelfStatusesByBottleId.get(bottle.id)?.has(option.status) ?? false;
+                      const statusKey = `${bottle.id}-${option.status}`;
+
+                      return (
+                        <button
+                          aria-pressed={selected}
+                          className={`min-h-10 rounded border px-2 text-xs font-semibold transition ${
+                            selected
+                              ? "border-copper bg-copper text-white"
+                              : "border-charcoal/15 bg-white text-charcoal hover:border-copper"
+                          } disabled:cursor-wait disabled:opacity-60`}
+                          disabled={savingStatusKey === statusKey}
+                          key={option.status}
+                          onClick={() => void handleToggleShelfStatus(bottle.id, option.status)}
+                          type="button"
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
               </div>
             </article>
           );
